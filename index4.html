@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>25 Exclusive WebAR Effects Studio</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 35%, #23100b, #090606);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-size: 1.55rem; font-weight: 900; color: #f3d479; }
+  .start-overlay p { font-size: 0.86rem; color: #dcb9ae; max-width: 330px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 28px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(232, 108, 69, 0.4);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Top Status HUD */
+  .hud-top {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.8);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #e86c45; box-shadow: 0 0 10px #e86c45;
+  }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 12px #39ff14; }
+
+  /* Scanning Reticle */
+  .scan-guide {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .scan-guide.hidden { opacity: 0; }
+  .scan-box {
+    width: min(72vw, 300px); aspect-ratio: 1.6 / 1;
+    border: 2px dashed rgba(243, 212, 121, 0.8);
+    border-radius: 18px; display: grid; place-items: center;
+    font-size: 0.78rem; font-weight: 700; color: #f3d479;
+    background: rgba(0, 0, 0, 0.12);
+  }
+
+  /* Bottom Switcher Dock */
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: calc(100vw - 20px); max-width: 440px;
+  }
+  .hint-pill {
+    font-size: 0.7rem; font-weight: 600; color: rgba(255,255,255,0.9);
+    background: rgba(0, 0, 0, 0.55); padding: 5px 12px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(8px);
+    text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dock {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+    padding: 6px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+  .nav-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-weight: 900;
+    cursor: pointer; flex-shrink: 0; display: grid; place-items: center;
+  }
+  .fx-select {
+    flex: 1; min-width: 0; appearance: none; -webkit-appearance: none;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.78rem; font-weight: 800;
+    padding: 9px 14px; border-radius: 99px; border: 0; cursor: pointer; outline: none;
+    text-overflow: ellipsis;
+  }
+  .action-btn {
+    padding: 9px 13px; border-radius: 99px; border: 1px solid rgba(243,212,121,0.45);
+    background: rgba(212, 175, 55, 0.2); color: #f3d479;
+    font: inherit; font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+    cursor: pointer; flex-shrink: 0;
+  }
+</style>
+
+<script>
+  /* ================= HELPER: CANVAS TEXTURE ================= */
+  function makeCardTex(title, sub, bg1 = "#1a1210", bg2 = "#0d0908", fg = "#f3d479") {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 320;
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 512, 320);
+    g.addColorStop(0, bg1); g.addColorStop(1, bg2);
+    x.fillStyle = g; x.fillRect(0, 0, 512, 320);
+    x.strokeStyle = fg; x.lineWidth = 8; x.strokeRect(10, 10, 492, 300);
+    x.fillStyle = fg; x.font = "900 44px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(title, 256, 132);
+    x.fillStyle = "#ffffff"; x.font = "700 24px Inter, sans-serif";
+    x.fillText(sub, 256, 200);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function disposeGroup(group) {
+    while (group.children.length) {
+      const obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material) {
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+  }
+
+  /* ================= 25 EXCLUSIVE AR EFFECTS ================= */
+  window.AR_FX_LIST = [
+    /* 1. Holographic Diorama Box */
+    {
+      name: "01. Holographic Diorama Box",
+      hint: "Tilt phone to peek inside the recessed 3D room",
+      build(g) {
+        const room = new THREE.Mesh(
+          new THREE.BoxGeometry(1.0, 0.62, 0.7),
+          new THREE.MeshStandardMaterial({ color: 0x161224, side: THREE.BackSide, roughness: 0.7 })
+        );
+        room.position.z = -0.35;
+        const grid = new THREE.Mesh(
+          new THREE.BoxGeometry(0.98, 0.6, 0.68, 6, 4, 4),
+          new THREE.MeshBasicMaterial({ color: 0xd4af37, wireframe: true, transparent: true, opacity: 0.35 })
+        );
+        grid.position.z = -0.35;
+        const gem = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.16, 0),
+          new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.85, roughness: 0.15 })
+        );
+        gem.position.z = -0.25;
+        g.add(room, grid, gem);
+        return { gem };
+      },
+      update(t, dt, s) { s.gem.rotation.y = t * 1.4; s.gem.rotation.x = t * 0.8; s.gem.position.y = Math.sin(t * 2.5) * 0.06; }
+    },
+
+    /* 2. 3D Pop-Up Origami */
+    {
+      name: "02. 3D Pop-Up Origami",
+      hint: "Tap Action to fold & unfold the 3D origami pavilion",
+      build(g) {
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshStandardMaterial({ color: 0x1f1412 }));
+        const left = new THREE.Group(); left.position.set(-0.28, 0, 0);
+        const lWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.45, 0.02), new THREE.MeshStandardMaterial({ color: 0xe86c45 }));
+        lWall.position.x = 0.14; left.add(lWall);
+
+        const right = new THREE.Group(); right.position.set(0.28, 0, 0);
+        const rWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.45, 0.02), new THREE.MeshStandardMaterial({ color: 0xd4af37 }));
+        rWall.position.x = -0.14; right.add(rWall);
+
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.25, 4), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.5, roughness: 0.3 }));
+        roof.rotation.x = Math.PI / 2; roof.rotation.y = Math.PI / 4; roof.position.z = 0.28;
+        g.add(base, left, right, roof);
+        return { left, right, roof, open: 1 };
+      },
+      update(t, dt, s) {
+        const target = s.open ? 1.15 : 0.05;
+        s.left.rotation.y += (target - s.left.rotation.y) * 0.08;
+        s.right.rotation.y += (-target - s.right.rotation.y) * 0.08;
+        s.roof.scale.setScalar(0.2 + (s.left.rotation.y / 1.15) * 0.8);
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 3. X-Ray Cutaway Scanner */
+    {
+      name: "03. X-Ray Cutaway Scanner",
+      hint: "Outer wireframe shell peels away to expose glowing core",
+      build(g) {
+        const outer = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true }));
+        const mid = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 12, 32), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.2 }));
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 20), new THREE.MeshBasicMaterial({ color: 0xff3366 }));
+        outer.position.z = mid.position.z = core.position.z = 0.25;
+        g.add(outer, mid, core);
+        return { outer, mid, core };
+      },
+      update(t, dt, s) {
+        s.outer.rotation.y = t * 0.6; s.outer.position.z = 0.28 + Math.sin(t * 2) * 0.1;
+        s.mid.rotation.x = t * 1.8; s.mid.rotation.y = t * 1.1;
+        s.core.scale.setScalar(1 + Math.sin(t * 5) * 0.15);
+      }
+    },
+
+    /* 4. Exploded Glass Layers */
+    {
+      name: "04. Exploded Glass Layers",
+      hint: "Tap Action to expand or collapse 4 floating glass panes",
+      build(g) {
+        const labels = [["BRAND STUDIO", "WEBAR EDITION"], ["INTERACTIVE", "3D EXPERIENCE"], ["DIRECT CONTACT", "WHATSAPP · CALL"], ["SCAN & EXPLORE", "2026 SUITE"]];
+        const panes = labels.map((lb, i) => {
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.95 - i * 0.08, 0.56 - i * 0.05),
+            new THREE.MeshBasicMaterial({ map: makeCardTex(lb[0], lb[1], "#1a1518", "#0c0a0d", i % 2 ? "#f3d479" : "#e86c45"), transparent: true, opacity: 0.86 })
+          );
+          g.add(m);
+          return m;
+        });
+        return { panes, expanded: true };
+      },
+      update(t, dt, s) {
+        s.panes.forEach((p, i) => {
+          const tz = s.expanded ? 0.05 + i * 0.14 : 0.02 + i * 0.015;
+          p.position.z += (tz - p.position.z) * 0.1;
+          p.position.y = Math.sin(t * 2 + i) * 0.015;
+        });
+      },
+      onTap(s) { s.expanded = !s.expanded; }
+    },
+
+    /* 5. Infinite Mirror Tunnel */
+    {
+      name: "05. Infinite Mirror Tunnel",
+      hint: "Endless neon geometric tunnel receding behind the card",
+      build(g) {
+        const rings = [];
+        for (let i = 0; i < 12; i++) {
+          const r = new THREE.Mesh(
+            new THREE.TorusGeometry(0.42 - i * 0.025, 0.012, 8, 4),
+            new THREE.MeshBasicMaterial({ color: i % 2 ? 0x00f0ff : 0xf3d479 })
+          );
+          r.rotation.z = Math.PI / 4;
+          r.position.z = -i * 0.08;
+          g.add(r); rings.push(r);
+        }
+        return { rings };
+      },
+      update(t, dt, s) {
+        s.rings.forEach((r, i) => {
+          r.rotation.z = Math.PI / 4 + Math.sin(t * 1.2 + i * 0.25) * 0.4;
+          r.scale.setScalar(1 + Math.sin(t * 3 - i * 0.5) * 0.08);
+        });
+      }
+    },
+
+    /* 6. 3D Paper Tear Reveal */
+    {
+      name: "06. 3D Paper Tear Reveal",
+      hint: "Card splits open down the center to reveal a 3D crystal",
+      build(g) {
+        const left = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), new THREE.MeshStandardMaterial({ color: 0xe86c45, side: THREE.DoubleSide }));
+        left.position.set(-0.25, 0, 0.04);
+        const right = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), new THREE.MeshStandardMaterial({ color: 0xe86c45, side: THREE.DoubleSide }));
+        right.position.set(0.25, 0, 0.04);
+        const gem = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.9, roughness: 0.1 }));
+        gem.position.z = 0.05;
+        g.add(left, right, gem);
+        return { left, right, gem, torn: true };
+      },
+      update(t, dt, s) {
+        const open = s.torn ? 1 : 0;
+        s.left.position.x += ((-0.25 - open * 0.22) - s.left.position.x) * 0.08;
+        s.right.position.x += ((0.25 + open * 0.22) - s.right.position.x) * 0.08;
+        s.left.rotation.y += ((-open * 0.7) - s.left.rotation.y) * 0.08;
+        s.right.rotation.y += ((open * 0.7) - s.right.rotation.y) * 0.08;
+        s.gem.position.z += ((0.02 + open * 0.28) - s.gem.position.z) * 0.08;
+        s.gem.rotation.y = t * 1.5;
+      },
+      onTap(s) { s.torn = !s.torn; }
+    },
+
+    /* 7. Liquid Gold Surface */
+    {
+      name: "07. Liquid Gold Surface",
+      hint: "Rippling metallic liquid gold flowing across the card",
+      build(g) {
+        const geo = new THREE.PlaneGeometry(1.02, 0.64, 24, 16);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.92, roughness: 0.18, flatShading: true }));
+        mesh.position.z = 0.05;
+        g.add(mesh);
+        return { geo };
+      },
+      update(t, dt, s) {
+        const pos = s.geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i);
+          pos.setZ(i, Math.sin(x * 7 + t * 3.2) * 0.04 + Math.cos(y * 7 + t * 2.6) * 0.04);
+        }
+        pos.needsUpdate = true;
+      }
+    },
+
+    /* 8. Living Frame / Magic Portrait */
+    {
+      name: "08. Living Magic Frame",
+      hint: "Ornate 3D gold frame with animated holographic art inside",
+      build(g) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.68, 0.05), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.25 }));
+        const c = document.createElement("canvas"); c.width = 256; c.height = 160;
+        const ctx = c.getContext("2d");
+        const tex = new THREE.CanvasTexture(c);
+        const art = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.56), new THREE.MeshBasicMaterial({ map: tex }));
+        art.position.z = 0.03;
+        g.add(frame, art);
+        return { ctx, tex };
+      },
+      update(t, dt, s) {
+        const x = s.ctx;
+        x.fillStyle = "#0e0a14"; x.fillRect(0, 0, 256, 160);
+        for (let i = 0; i < 6; i++) {
+          x.beginPath();
+          x.arc(128 + Math.cos(t * 2 + i) * 60, 80 + Math.sin(t * 2.5 + i) * 35, 22 + i * 4, 0, Math.PI * 2);
+          x.strokeStyle = i % 2 ? "#f3d479" : "#e86c45"; x.lineWidth = 3; x.stroke();
+        }
+        x.fillStyle = "#fff"; x.font = "900 26px Inter,sans-serif"; x.textAlign = "center";
+        x.fillText("LIVING MEMORY", 128, 88);
+        s.tex.needsUpdate = true;
+      }
+    },
+
+    /* 9. Ember Burn-Away Transition */
+    {
+      name: "09. Ember Burn-Away",
+      hint: "Glowing ember ring expands outward to reveal 3D emblem",
+      build(g) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 12, 48), new THREE.MeshBasicMaterial({ color: 0xff5511 }));
+        ring.position.z = 0.08;
+        const emblem = new THREE.Mesh(new THREE.TorusKnotGeometry(0.14, 0.04, 64, 8), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.85, roughness: 0.2 }));
+        emblem.position.z = 0.24;
+        g.add(ring, emblem);
+        return { ring, emblem };
+      },
+      update(t, dt, s) {
+        const p = (t * 0.7) % 1;
+        s.ring.scale.setScalar(0.2 + p * 1.4);
+        s.ring.material.opacity = 1 - p; s.ring.material.transparent = true;
+        s.emblem.rotation.y = t * 1.3; s.emblem.rotation.x = t * 0.7;
+      }
+    },
+
+    /* 10. Magnetic Levitation Pedestal */
+    {
+      name: "10. Levitation Pedestal",
+      hint: "3D luxury object hovers above glowing magnetic rings",
+      build(g) {
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.015, 12, 48), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.01, 12, 48), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+        r1.position.z = 0.03; r2.position.z = 0.06;
+        const obj = new THREE.Mesh(new THREE.TorusKnotGeometry(0.14, 0.045, 72, 12), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.9, roughness: 0.15 }));
+        obj.position.z = 0.34;
+        g.add(r1, r2, obj);
+        return { r1, r2, obj };
+      },
+      update(t, dt, s) {
+        s.obj.position.z = 0.34 + Math.sin(t * 3) * 0.06;
+        s.obj.rotation.y = t * 1.4; s.obj.rotation.z = t * 0.6;
+        s.r2.scale.setScalar(1 + Math.sin(t * 4) * 0.08);
+      }
+    },
+
+    /* 11. AR Unbox Ribbon */
+    {
+      name: "11. AR Unbox Ribbon",
+      hint: "Tap Action to pop open the 3D gift box & reveal surprise",
+      build(g) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.3), new THREE.MeshStandardMaterial({ color: 0x8a1c1c, roughness: 0.4 }));
+        box.position.z = 0.15;
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.49, 0.08), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.25 }));
+        lid.position.z = 0.32;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), new THREE.MeshStandardMaterial({ color: 0x00f0ff, metalness: 0.6, roughness: 0.2 }));
+        star.position.z = 0.16;
+        g.add(box, lid, star);
+        return { lid, star, opened: false };
+      },
+      update(t, dt, s) {
+        const o = s.opened ? 1 : 0;
+        s.lid.position.z += ((0.32 + o * 0.35) - s.lid.position.z) * 0.1;
+        s.lid.rotation.x += ((o * 0.5) - s.lid.rotation.x) * 0.1;
+        s.star.position.z += ((0.16 + o * 0.32) - s.star.position.z) * 0.1;
+        s.star.rotation.y = t * 2.5;
+      },
+      onTap(s) { s.opened = !s.opened; }
+    },
+
+    /* 12. 3D Orbiting Carousel */
+    {
+      name: "12. 3D Orbiting Carousel",
+      hint: "Tap Action to boost the 5-item orbiting 3D carousel",
+      build(g) {
+        const pivot = new THREE.Group(); pivot.position.z = 0.22;
+        const cols = [0xe86c45, 0xd4af37, 0x4ecdc4, 0xff6b9d, 0xa29bfe];
+        cols.forEach((col, i) => {
+          const a = (i / cols.length) * Math.PI * 2;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.04), new THREE.MeshStandardMaterial({ color: col, metalness: 0.3, roughness: 0.4 }));
+          m.position.set(Math.cos(a) * 0.38, Math.sin(a) * 0.22, Math.sin(a) * 0.18);
+          pivot.add(m);
+        });
+        g.add(pivot);
+        return { pivot, speed: 1.0 };
+      },
+      update(t, dt, s) {
+        s.speed += (1.0 - s.speed) * 0.04;
+        s.pivot.rotation.z += dt * s.speed;
+      },
+      onTap(s) { s.speed = 6.0; }
+    },
+
+    /* 13. Floating 3D Flip-Book */
+    {
+      name: "13. Floating 3D Flip-Book",
+      hint: "Tap Action to flip pages of the floating 3D catalog",
+      build(g) {
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.56, 0.03), new THREE.MeshStandardMaterial({ color: 0x1a1518 }));
+        cover.position.z = 0.05;
+        const pagePivot = new THREE.Group(); pagePivot.position.set(0, 0, 0.08);
+        const page = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.52), new THREE.MeshBasicMaterial({ map: makeCardTex("PAGE 01", "TAP TO FLIP", "#f3d479", "#d4af37", "#111"), side: THREE.DoubleSide }));
+        page.position.x = 0.2; pagePivot.add(page);
+        g.add(cover, pagePivot);
+        return { pagePivot, flipped: false };
+      },
+      update(t, dt, s) {
+        const target = s.flipped ? -Math.PI + 0.15 : -0.15;
+        s.pagePivot.rotation.y += (target - s.pagePivot.rotation.y) * 0.1;
+      },
+      onTap(s) { s.flipped = !s.flipped; }
+    },
+
+    /* 14. Pull-Out Side Drawers */
+    {
+      name: "14. Pull-Out Side Drawers",
+      hint: "Tap Action to slide out left & right 3D action panels",
+      build(g) {
+        const center = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), new THREE.MeshBasicMaterial({ map: makeCardTex("ECHOCARD", "DIGITAL HUB") }));
+        center.position.z = 0.08;
+        const left = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ map: makeCardTex("CALL", "+91 NOW", "#123026", "#091c16", "#39ff14") }));
+        const right = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ map: makeCardTex("WEB", "VISIT SITE", "#2b1610", "#170b08", "#e86c45") }));
+        left.position.z = right.position.z = 0.04;
+        g.add(center, left, right);
+        return { left, right, open: true };
+      },
+      update(t, dt, s) {
+        const d = s.open ? 0.55 : 0;
+        s.left.position.x += (-d - s.left.position.x) * 0.1;
+        s.right.position.x += (d - s.right.position.x) * 0.1;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 15. AR Spin-the-Wheel */
+    {
+      name: "15. AR Spin-the-Wheel",
+      hint: "Tap Action to spin the 3D prize wheel with physics",
+      build(g) {
+        const wheel = new THREE.Group(); wheel.position.z = 0.16;
+        const cols = [0xe86c45, 0xd4af37, 0x4ecdc4, 0xff6b9d, 0xa29bfe, 0x39ff14];
+        for (let i = 0; i < 6; i++) {
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 12, 1, false, (i/6)*Math.PI*2, Math.PI/3), new THREE.MeshStandardMaterial({ color: cols[i] }));
+          seg.rotation.x = Math.PI / 2;
+          wheel.add(seg);
+        }
+        const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        ptr.position.set(0, 0.42, 0.18); ptr.rotation.z = Math.PI;
+        g.add(wheel, ptr);
+        return { wheel, vel: 8 };
+      },
+      update(t, dt, s) { s.wheel.rotation.z += s.vel * dt; s.vel *= 0.985; },
+      onTap(s) { s.vel = 14 + Math.random() * 10; }
+    },
+
+    /* 16. Lenticular Angle-Shift Card */
+    {
+      name: "16. Lenticular Angle-Shift",
+      hint: "Move camera left/right to flip between two holographic messages",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ map: makeCardTex("ANGLE A", "LUXURY RETAIL", "#1c120d", "#0c0705", "#f3d479"), side: THREE.DoubleSide }));
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ map: makeCardTex("ANGLE B", "INSTANT AR", "#0e1d26", "#060e14", "#00f0ff"), side: THREE.DoubleSide }));
+        back.rotation.y = Math.PI;
+        const holder = new THREE.Group(); holder.position.z = 0.12;
+        holder.add(card, back); g.add(holder);
+        return { holder };
+      },
+      update(t, dt, s) { s.holder.rotation.y = Math.sin(t * 1.4) * Math.PI * 0.55; }
+    },
+
+    /* 17. Proximity Zoom Reveal */
+    {
+      name: "17. Proximity Zoom Reveal",
+      hint: "Move camera closer to expand the glowing satellite rings",
+      build(g) {
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.9, roughness: 0.1 }));
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.015, 12, 40), new THREE.MeshBasicMaterial({ color: 0xe86c45 }));
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 12, 40), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+        core.position.z = r1.position.z = r2.position.z = 0.2;
+        g.add(core, r1, r2);
+        return { r1, r2 };
+      },
+      update(t, dt, s) {
+        const pulse = 1 + Math.sin(t * 2.2) * 0.25;
+        s.r1.scale.setScalar(pulse); s.r1.rotation.x = t * 1.2;
+        s.r2.scale.setScalar(1.3 - (pulse - 1)); s.r2.rotation.y = t * 1.5;
+      }
+    },
+
+    /* 18. Gyroscope Gold-Flake Globe */
+    {
+      name: "18. Gold-Flake Globe",
+      hint: "Transparent 3D glass dome filled with swirling gold flakes",
+      build(g) {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1 }));
+        dome.position.z = 0.26;
+        const count = 90, pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const r = Math.random() * 0.28, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+          pos[i*3] = r * Math.sin(ph) * Math.cos(th);
+          pos[i*3+1] = r * Math.sin(ph) * Math.sin(th);
+          pos[i*3+2] = 0.26 + r * Math.cos(ph);
+        }
+        const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        const flakes = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xf3d479, size: 0.028 }));
+        g.add(dome, flakes);
+        return { flakes };
+      },
+      update(t, dt, s) { s.flakes.rotation.z = t * 0.9; s.flakes.rotation.x = Math.sin(t) * 0.4; }
+    },
+
+    /* 19. Dynamic Specular Light Caster */
+    {
+      name: "19. Specular Light Caster",
+      hint: "Orbiting 3D spotlight sweeps metallic reflections across gold bars",
+      build(g) {
+        const bars = new THREE.Group();
+        for (let i = -2; i <= 2; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.08), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.95, roughness: 0.12 }));
+          b.position.set(i * 0.18, 0, 0.08);
+          bars.add(b);
+        }
+        const light = new THREE.PointLight(0xfff0cc, 3.5, 3);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035), new THREE.MeshBasicMaterial({ color: 0xfff8dc }));
+        light.add(bulb); g.add(bars, light);
+        return { light };
+      },
+      update(t, dt, s) { s.light.position.set(Math.cos(t * 2.2) * 0.5, Math.sin(t * 2.2) * 0.35, 0.42); }
+    },
+
+    /* 20. Voice & Music 3D Equalizer */
+    {
+      name: "20. 3D Music Equalizer",
+      hint: "Circular ring of 24 glowing 3D bars pulsing in rhythm",
+      build(g) {
+        const bars = [];
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.2), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf3d479 : 0xe86c45 }));
+          b.position.set(Math.cos(a) * 0.34, Math.sin(a) * 0.34, 0.1);
+          g.add(b); bars.push(b);
+        }
+        return { bars };
+      },
+      update(t, dt, s) {
+        s.bars.forEach((b, i) => {
+          const h = 0.4 + Math.abs(Math.sin(t * 5 + i * 0.45)) * 2.2;
+          b.scale.z = h; b.position.z = h * 0.1;
+        });
+      }
+    },
+
+    /* 21. Rising Aroma & Steam */
+    {
+      name: "21. Rising Aroma & Steam",
+      hint: "Volumetric translucent steam wisps drifting up from a 3D dish",
+      build(g) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.06, 32), new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: 0.4 }));
+        plate.rotation.x = Math.PI / 2; plate.position.z = 0.04;
+        const puffs = Array.from({ length: 14 }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfff5e6, transparent: true, opacity: 0.35 }));
+          g.add(m);
+          return { m, off: i / 14, ang: Math.random() * 6.28 };
+        });
+        g.add(plate);
+        return { puffs };
+      },
+      update(t, dt, s) {
+        s.puffs.forEach(p => {
+          const k = (t * 0.45 + p.off) % 1;
+          p.m.position.set(Math.cos(t * 2 + p.ang) * 0.08 * k, Math.sin(t * 2 + p.ang) * 0.08 * k, 0.08 + k * 0.55);
+          p.m.scale.setScalar(0.5 + k * 1.4);
+          p.m.material.opacity = (1 - k) * 0.4;
+        });
+      }
+    },
+
+    /* 22. 3D Particle Swarm Assembly */
+    {
+      name: "22. Particle Swarm Assembly",
+      hint: "Tap Action to scatter & re-assemble 180 glowing embers",
+      build(g) {
+        const count = 180, cur = new Float32Array(count * 3), tgt = new Float32Array(count * 3), rnd = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          tgt[i*3] = Math.cos(a) * 0.32; tgt[i*3+1] = Math.sin(a) * 0.32; tgt[i*3+2] = 0.22 + Math.sin(a * 4) * 0.08;
+          rnd[i*3] = (Math.random() - 0.5) * 1.2; rnd[i*3+1] = (Math.random() - 0.5) * 0.9; rnd[i*3+2] = 0.1 + Math.random() * 0.6;
+          cur[i*3] = rnd[i*3]; cur[i*3+1] = rnd[i*3+1]; cur[i*3+2] = rnd[i*3+2];
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(cur, 3));
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xf3d479, size: 0.03 }));
+        g.add(pts);
+        return { geo, tgt, rnd, assembled: true };
+      },
+      update(t, dt, s) {
+        const p = s.geo.attributes.position.array;
+        const dst = s.assembled ? s.tgt : s.rnd;
+        for (let i = 0; i < p.length; i++) p[i] += (dst[i] - p[i]) * 0.07;
+        s.geo.attributes.position.needsUpdate = true;
+      },
+      onTap(s) { s.assembled = !s.assembled; }
+    },
+
+    /* 23. Floating 3D Node Constellation */
+    {
+      name: "23. 3D Node Constellation",
+      hint: "Spatial cloud of connected glowing nodes hovering over card",
+      build(g) {
+        const cloud = new THREE.Group(); cloud.position.z = 0.26;
+        const nodes = Array.from({ length: 12 }, () => new THREE.Vector3((Math.random()-0.5)*0.8, (Math.random()-0.5)*0.5, (Math.random()-0.5)*0.3));
+        nodes.forEach(v => {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.032), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+          sp.position.copy(v); cloud.add(sp);
+        });
+        const linePts = [];
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            if (nodes[i].distanceTo(nodes[j]) < 0.45) linePts.push(nodes[i], nodes[j]);
+          }
+        }
+        const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: 0xf3d479, transparent: true, opacity: 0.6 }));
+        cloud.add(lines); g.add(cloud);
+        return { cloud };
+      },
+      update(t, dt, s) { s.cloud.rotation.y = t * 0.5; s.cloud.rotation.x = Math.sin(t * 0.7) * 0.25; }
+    },
+
+    /* 24. Miniature Living Biome */
+    {
+      name: "24. Miniature Living Biome",
+      hint: "Tiny floating 3D island with trees & orbiting cloud",
+      build(g) {
+        const isl = new THREE.Group(); isl.position.z = 0.18;
+        const dirt = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 7), new THREE.MeshStandardMaterial({ color: 0x6b4423, flatShading: true }));
+        dirt.rotation.x = -Math.PI / 2; dirt.position.z = -0.12;
+        const grass = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.38, 0.05, 7), new THREE.MeshStandardMaterial({ color: 0x2ecc71, flatShading: true }));
+        grass.rotation.x = Math.PI / 2;
+        isl.add(dirt, grass);
+        [[-0.14, 0.08], [0.12, -0.06], [0.02, 0.14]].forEach(([x, y]) => {
+          const tree = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0x1e8449, flatShading: true }));
+          tree.rotation.x = Math.PI / 2; tree.position.set(x, y, 0.12);
+          isl.add(tree);
+        });
+        const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        g.add(isl, cloud);
+        return { isl, cloud };
+      },
+      update(t, dt, s) {
+        s.isl.position.z = 0.2 + Math.sin(t * 2) * 0.04;
+        s.cloud.position.set(Math.cos(t * 1.4) * 0.32, Math.sin(t * 1.4) * 0.22, 0.45);
+      }
+    },
+
+    /* 25. 3D Celebration Cannon */
+    {
+      name: "25. 3D Celebration Cannon",
+      hint: "Tap Action to fire a fresh burst of 3D gold & ember confetti",
+      build(g) {
+        const cols = [0xf3d479, 0xe86c45, 0xff6b9d, 0x4ecdc4, 0xffffff];
+        const bits = Array.from({ length: 48 }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.025), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide }));
+          g.add(m);
+          return { m, vx: 0, vy: 0, vz: 0 };
+        });
+        const fire = () => bits.forEach(b => {
+          b.m.position.set(0, 0, 0.04);
+          b.vx = (Math.random() - 0.5) * 0.9;
+          b.vy = (Math.random() - 0.5) * 0.7;
+          b.vz = 0.6 + Math.random() * 1.1;
+        });
+        fire();
+        return { bits, fire };
+      },
+      update(t, dt, s) {
+        s.bits.forEach(b => {
+          b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
+          b.vz -= 0.9 * dt;
+          b.m.rotation.x += 5 * dt; b.m.rotation.y += 4 * dt;
+          if (b.m.position.z < -0.2) { b.m.position.set(0, 0, 0.04); b.vz = 0.8 + Math.random() * 0.9; }
+        });
+      },
+      onTap(s) { s.fire(); }
+    }
+  ];
+
+  /* ================= A-FRAME ENGINE COMPONENT ================= */
+  window.AR_ENGINE = { visible: false, idx: 0, instance: null };
+
+  AFRAME.registerComponent("ar-fx-engine", {
+    init() {
+      this.group = new THREE.Group();
+      this.el.object3D.add(this.group);
+      this.fxState = null;
+      this.t = 0;
+      window.AR_ENGINE.instance = this;
+      this.loadEffect(0);
+    },
+    loadEffect(idx) {
+      disposeGroup(this.group);
+      window.AR_ENGINE.idx = (idx + window.AR_FX_LIST.length) % window.AR_FX_LIST.length;
+      const fx = window.AR_FX_LIST[window.AR_ENGINE.idx];
+      this.fxState = fx.build(this.group);
+      this.t = 0;
+    },
+    triggerTap() {
+      const fx = window.AR_FX_LIST[window.AR_ENGINE.idx];
+      if (fx.onTap && this.fxState) fx.onTap(this.fxState);
+    },
+    tick(time, delta) {
+      if (!window.AR_ENGINE.visible || !this.fxState) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      this.t += dt;
+      const fx = window.AR_FX_LIST[window.AR_ENGINE.idx];
+      if (fx.update) fx.update(this.t, dt, this.fxState);
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>25 Exclusive WebAR Effects</h2>
+    <p>Tap below to open your camera, scan your <code>targets.mind</code> card, and switch across all 25 live 3D AR effects.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Scanning Reticle -->
+  <div class="scan-guide hidden" id="scanGuide">
+    <div class="scan-box">Align target card inside frame</div>
+  </div>
+
+  <!-- Bottom Switcher Dock -->
+  <div class="hud-bottom">
+    <div class="hint-pill" id="hintPill">01. Holographic Diorama Box</div>
+    <div class="dock">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous Effect">←</button>
+      <select class="fx-select" id="fxSelect" aria-label="Select AR Effect"></select>
+      <button class="action-btn" id="actBtn">Action</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next Effect">→</button>
+    </div>
+  </div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="0.95"></a-light>
+    <a-light type="directional" position="1 2 3" intensity="1.3"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity ar-fx-engine></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const scanGuide = document.getElementById("scanGuide");
+  const fxSelect = document.getElementById("fxSelect");
+  const hintPill = document.getElementById("hintPill");
+
+  // Populate 25-effect dropdown
+  window.AR_FX_LIST.forEach((fx, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = fx.name;
+    fxSelect.appendChild(opt);
+  });
+
+  function switchEffect(idx) {
+    const total = window.AR_FX_LIST.length;
+    const next = (idx + total) % total;
+    if (window.AR_ENGINE.instance) window.AR_ENGINE.instance.loadEffect(next);
+    fxSelect.value = next;
+    hintPill.textContent = window.AR_FX_LIST[next].hint;
+  }
+
+  fxSelect.addEventListener("change", e => switchEffect(Number(e.target.value)));
+  document.getElementById("prevBtn").addEventListener("click", () => switchEffect(window.AR_ENGINE.idx - 1));
+  document.getElementById("nextBtn").addEventListener("click", () => switchEffect(window.AR_ENGINE.idx + 1));
+  document.getElementById("actBtn").addEventListener("click", () => {
+    if (window.AR_ENGINE.instance) window.AR_ENGINE.instance.triggerTap();
+  });
+
+  // Start AR Camera reliably
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found (HTTP " + res.status + ")");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera error: " + (e.message || "Check HTTPS & camera permissions.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    scanGuide.classList.remove("hidden");
+    statusText.textContent = "Point camera at target card";
+    hintPill.textContent = window.AR_FX_LIST[0].hint;
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome/Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.AR_ENGINE.visible = true;
+    statusDot.classList.add("locked");
+    statusText.textContent = "AR Locked · Switch effects below";
+    scanGuide.classList.add("hidden");
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.AR_ENGINE.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at target card";
+    scanGuide.classList.remove("hidden");
+  });
+</script>
+</body>
+</html>
