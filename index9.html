@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>5 Spatial Gaze AR Business Card Designs</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 35%, #1d1614, #09090b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-size: 1.55rem; font-weight: 900; color: #f3d479; }
+  .start-overlay p { font-size: 0.86rem; color: #cfc6be; max-width: 330px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 30px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #0f1014; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(232, 108, 69, 0.38);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Center Gaze Reticle */
+  .gaze-reticle {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 30; width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2.5px solid #ff3b30;
+    box-shadow: 0 0 10px rgba(255, 59, 48, 0.75);
+    pointer-events: none;
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    opacity: 0;
+  }
+  .gaze-reticle.visible { opacity: 1; }
+  .gaze-reticle.aiming {
+    transform: translate(-50%, -50%) scale(1.55);
+    border-color: #39ff14;
+    background: rgba(57, 255, 20, 0.22);
+    box-shadow: 0 0 16px rgba(57, 255, 20, 0.9);
+  }
+
+  /* Top HUD: Status + 5-Design Switcher */
+  .hud-top-wrap {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: calc(100vw - 20px); max-width: 440px;
+  }
+  .status-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.73rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 10px #39ff14; }
+
+  .design-bar {
+    display: flex; gap: 4px; padding: 4px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.84);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    overflow-x: auto; max-width: 100%; scrollbar-width: none;
+  }
+  .design-bar::-webkit-scrollbar { display: none; }
+  .design-btn {
+    border: 0; background: transparent; color: rgba(255,255,255,0.75);
+    font: inherit; font-size: 0.7rem; font-weight: 800;
+    padding: 6px 11px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+  .design-btn.active {
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #0f1014;
+  }
+
+  /* Bottom Quick-Tap Category Fallback */
+  .hud-bottom {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .hud-bottom.show { opacity: 1; pointer-events: auto; }
+  .orb-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(14, 15, 19, 0.86); color: #fff;
+    font: inherit; font-size: 0.72rem; font-weight: 800;
+    backdrop-filter: blur(12px); cursor: pointer; white-space: nowrap;
+  }
+  .orb-btn .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .orb-btn.active { border-color: #f3d479; background: rgba(255,255,255,0.18); }
+</style>
+
+<script>
+  /* =====================================================================
+     5 DISTINCT SPATIAL GAZE AR BUSINESS CARD DESIGNS
+     ===================================================================== */
+  window.AR_DESIGNS = [
+    /* DESIGN 1: CLASSIC STUDIO (RGB SPHERES + ORBITING SCREENS) */
+    {
+      shortName: "1. Classic",
+      title: "echocard.ai",
+      email: "hello@echocard.ai",
+      phone: "+91 98765 43210",
+      font: "Inter, sans-serif",
+      accent: "#ffffff",
+      pillBg: "rgba(18, 20, 26, 0.85)",
+      pillBorder: "rgba(255,255,255,0.35)",
+      emblemType: "glasses",
+      triggerShape: "sphere",
+      carouselMode: "ring",
+      categories: [
+        {
+          label: "Catalog", color: "#ff3b30", style: "wide",
+          items: [
+            { title: "JEWELS-AI", sub: "Virtual Try-On", price: "LIVE DEMO", bg: "#1b1412", fg: "#f3d479" },
+            { title: "LIVEDISH-AI", sub: "3D Table Menus", price: "HOSPITALITY", bg: "#141d26", fg: "#4ecdc4" },
+            { title: "ECHOCARD", sub: "AR Storefronts", price: "RETAIL", bg: "#24121c", fg: "#ff75c3" },
+            { title: "CHOCO-AI", sub: "3D Packaging", price: "GIFTING", bg: "#211610", fg: "#e86c45" }
+          ]
+        },
+        {
+          label: "Mobile", color: "#34c759", style: "phone",
+          items: [
+            { title: "SCAN & SHOP", sub: "Instant WebAR", price: "NO APP", bg: "#0f2418", fg: "#34c759" },
+            { title: "WHATSAPP", sub: "1-Tap Order", price: "DIRECT", bg: "#121a26", fg: "#00f0ff" },
+            { title: "3D VIEWER", sub: "GLB & USDZ", price: "IOS + AND", bg: "#241510", fg: "#f3d479" },
+            { title: "AI AGENT", sub: "Voice Booking", price: "24/7", bg: "#1e1226", fg: "#a29bfe" }
+          ]
+        },
+        {
+          label: "Gallery", color: "#007aff", style: "framed",
+          items: [
+            { title: "💍 SOLITAIRE", sub: "22K Gold Ring", price: "₹48,500", bg: "#181512", fg: "#f3d479" },
+            { title: "📿 CHOKER", sub: "Bridal Temple", price: "₹1,24,000", bg: "#1e1212", fg: "#e86c45" },
+            { title: "🎂 3D CAKE", sub: "Custom Bakery", price: "₹1,450", bg: "#1e1420", fg: "#ff75c3" },
+            { title: "🎁 MAGNET", sub: "Video Memory", price: "₹499", bg: "#101c24", fg: "#4ecdc4" }
+          ]
+        }
+      ]
+    },
+
+    /* DESIGN 2: LUXURY GOLD (JEWELRY & VIP — 3D GEMSTONES + TIERED SHOWCASE) */
+    {
+      shortName: "2. Luxury",
+      title: "AURA LUXE",
+      email: "vip@auraluxe.in",
+      phone: "+91 98765 43210",
+      font: "Playfair Display, Georgia, serif",
+      accent: "#f3d479",
+      pillBg: "rgba(15, 16, 20, 0.9)",
+      pillBorder: "#d4af37",
+      emblemType: "diamond",
+      triggerShape: "gem",
+      carouselMode: "tiered",
+      categories: [
+        {
+          label: "Rings", color: "#f3d479", style: "framed",
+          items: [
+            { title: "💍 SOLITAIRE", sub: "18K White Gold", price: "₹48,500", bg: "#14151a", fg: "#f3d479" },
+            { title: "💎 ETERNITY", sub: "VVS Diamonds", price: "₹64,000", bg: "#14151a", fg: "#f3d479" },
+            { title: "✨ ROYAL BAND", sub: "22K Hallmarked", price: "₹32,900", bg: "#14151a", fg: "#f3d479" }
+          ]
+        },
+        {
+          label: "Bridal", color: "#e86c45", style: "framed",
+          items: [
+            { title: "📿 TEMPLE SET", sub: "Antique Gold", price: "₹2,45,000", bg: "#1c1210", fg: "#e86c45" },
+            { title: "👑 MAHARANI", sub: "Kundan Choker", price: "₹1,85,000", bg: "#1c1210", fg: "#f3d479" },
+            { title: "✨ JHUMKAS", sub: "Ruby Drops", price: "₹54,000", bg: "#1c1210", fg: "#e86c45" }
+          ]
+        },
+        {
+          label: "Bangles", color: "#d4af37", style: "framed",
+          items: [
+            { title: "🌟 KADA PAIR", sub: "22K Nakshi", price: "₹1,12,000", bg: "#14151a", fg: "#f3d479" },
+            { title: "💫 TENNIS", sub: "Diamond Line", price: "₹96,000", bg: "#14151a", fg: "#ffffff" },
+            { title: "👑 HERITAGE", sub: "Handcrafted", price: "₹78,500", bg: "#14151a", fg: "#d4af37" }
+          ]
+        }
+      ]
+    },
+
+    /* DESIGN 3: CYBER TECH (WIREFRAME CUBES + ANGLED HOLO ARC) */
+    {
+      shortName: "3. Cyber",
+      title: "NEXUS // AI",
+      email: "dev@nexusai.io",
+      phone: "WEBAR · 3D · AI",
+      font: "JetBrains Mono, monospace",
+      accent: "#00f0ff",
+      pillBg: "rgba(6, 12, 22, 0.88)",
+      pillBorder: "#00f0ff",
+      emblemType: "cyberCore",
+      triggerShape: "cube",
+      carouselMode: "arc",
+      categories: [
+        {
+          label: "WebAR", color: "#00f0ff", style: "wide",
+          items: [
+            { title: "MINDAR CORE", sub: "60FPS Tracking", price: "BROWSER", bg: "#071320", fg: "#00f0ff" },
+            { title: "3D VIEWER", sub: "GLB / USDZ", price: "ZERO APP", bg: "#071320", fg: "#00f0ff" },
+            { title: "TRY-ON SDK", sub: "MediaPipe AR", price: "REALTIME", bg: "#071320", fg: "#00f0ff" }
+          ]
+        },
+        {
+          label: "AI Stack", color: "#ff2a85", style: "wide",
+          items: [
+            { title: "VOICE AGENT", sub: "Multi-Language", price: "24/7 LIVE", bg: "#1c0814", fg: "#ff2a85" },
+            { title: "N8N FLOWS", sub: "Auto CRM Sync", price: "HOSTED", bg: "#1c0814", fg: "#ff2a85" },
+            { title: "CATALOG AI", sub: "Smart Search", price: "INSTANT", bg: "#1c0814", fg: "#ff2a85" }
+          ]
+        },
+        {
+          label: "Live Demos", color: "#39ff14", style: "phone",
+          items: [
+            { title: "RETAIL AR", sub: "Storefront Suite", price: "LAUNCH", bg: "#071c0e", fg: "#39ff14" },
+            { title: "HOSPITALITY", sub: "3D Table Menu", price: "LAUNCH", bg: "#071c0e", fg: "#39ff14" },
+            { title: "GIFTING AR", sub: "Video Magnets", price: "LAUNCH", bg: "#071c0e", fg: "#39ff14" }
+          ]
+        }
+      ]
+    },
+
+    /* DESIGN 4: HOSPITALITY / CAFE (3D PEDESTALS + FERRIS WHEEL MENU) */
+    {
+      shortName: "4. Cafe",
+      title: "LIVEDISH BISTRO",
+      email: "book@livedish.in",
+      phone: "OPEN 11AM – 11PM",
+      font: "Playfair Display, Georgia, serif",
+      accent: "#ffb347",
+      pillBg: "rgba(28, 18, 12, 0.9)",
+      pillBorder: "#ffb347",
+      emblemType: "cloche",
+      triggerShape: "disc",
+      carouselMode: "ferris",
+      categories: [
+        {
+          label: "Starters", color: "#ff9f43", style: "framed",
+          items: [
+            { title: "🥟 TRUFFLE DIM", sub: "Steamed Basket", price: "₹380", bg: "#21150e", fg: "#ffb347" },
+            { title: "🥗 BURRATA", sub: "Heirloom Tomato", price: "₹450", bg: "#21150e", fg: "#ffb347" },
+            { title: "🍢 CHARCOAL", sub: "Smoked Skewers", price: "₹420", bg: "#21150e", fg: "#ffb347" },
+            { title: "🍤 CRISPY", sub: "Chili Prawns", price: "₹540", bg: "#21150e", fg: "#ffb347" }
+          ]
+        },
+        {
+          label: "Mains", color: "#ee5253", style: "framed",
+          items: [
+            { title: "🍕 ARTISAN", sub: "Wood-Fired", price: "₹620", bg: "#261212", fg: "#ff6b6b" },
+            { title: "🍝 RIGATONI", sub: "Spicy Vodka", price: "₹560", bg: "#261212", fg: "#ff6b6b" },
+            { title: "🍛 BIRYANI", sub: "Royal Dum Pot", price: "₹680", bg: "#261212", fg: "#ffb347" },
+            { title: "🥩 STEAK", sub: "Herb Butter", price: "₹950", bg: "#261212", fg: "#ff6b6b" }
+          ]
+        },
+        {
+          label: "Desserts", color: "#f368e0", style: "framed",
+          items: [
+            { title: "🎂 BERRY CAKE", sub: "Fresh Cream", price: "₹340", bg: "#241221", fg: "#ff9ff3" },
+            { title: "🍫 LAVA TART", sub: "Ooty Dark Choc", price: "₹390", bg: "#241221", fg: "#ffb347" },
+            { title: "🍮 TIRAMISU", sub: "Espresso Soak", price: "₹410", bg: "#241221", fg: "#ff9ff3" },
+            { title: "🍨 GELATO", sub: "Pistachio Swirl", price: "₹280", bg: "#241221", fg: "#4ecdc4" }
+          ]
+        }
+      ]
+    },
+
+    /* DESIGN 5: BOUTIQUE POP (PASTEL RINGS + SWAYING FAN ARC) */
+    {
+      shortName: "5. Pastel",
+      title: "OVERLAY GIFTS",
+      email: "hi@overlaygifts.ai",
+      phone: "@overlay_gifts_ai",
+      font: "Inter, sans-serif",
+      accent: "#ff6b9d",
+      pillBg: "rgba(255, 240, 248, 0.92)",
+      pillBorder: "#ff6b9d",
+      pillDarkText: true,
+      emblemType: "knot",
+      triggerShape: "ring",
+      carouselMode: "fan",
+      categories: [
+        {
+          label: "Magnets", color: "#ff6b9d", style: "framed",
+          items: [
+            { title: "🧲 VIDEO POP", sub: "Scan to Play", price: "₹499", bg: "#fff0f6", fg: "#d6336c" },
+            { title: "💞 COUPLE SET", sub: "Pack of 3", price: "₹1,199", bg: "#fff0f6", fg: "#d6336c" },
+            { title: "🐾 PET MEMORY", sub: "Custom Frame", price: "₹549", bg: "#fff0f6", fg: "#d6336c" }
+          ]
+        },
+        {
+          label: "AR Cards", color: "#74b9ff", style: "framed",
+          items: [
+            { title: "💌 WEDDING", sub: "3D Invite Card", price: "₹299", bg: "#eef7ff", fg: "#0984e3" },
+            { title: "🎂 BIRTHDAY", sub: "Song & Video", price: "₹249", bg: "#eef7ff", fg: "#0984e3" },
+            { title: "💐 THANK YOU", sub: "Voice Note AR", price: "₹199", bg: "#eef7ff", fg: "#0984e3" }
+          ]
+        },
+        {
+          label: "Hampers", color: "#55efc4", style: "framed",
+          items: [
+            { title: "🎁 POOKY BOX", sub: "Pastel Curated", price: "₹1,499", bg: "#edfff9", fg: "#00b894" },
+            { title: "🍫 CHOC + AR", sub: "Ooty Truffles", price: "₹1,299", bg: "#edfff9", fg: "#00b894" },
+            { title: "✨ VIP BUNDLE", sub: "Magnet + Card", price: "₹999", bg: "#edfff9", fg: "#00b894" }
+          ]
+        }
+      ]
+    }
+  ];
+
+  /* ================= CANVAS TEXTURE HELPERS ================= */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function makeTextTex(text, w, h, size, color, font, bg = null) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    if (bg) { rr(x, 0, 0, w, h, 18); x.clip(); x.fillStyle = bg; x.fillRect(0, 0, w, h); }
+    x.fillStyle = color; x.font = `900 ${size}px ${font}`;
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(text, w / 2, h / 2);
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makePillTex(icon, label, value, bg, border, darkText = false) {
+    const c = document.createElement("canvas"); c.width = 440; c.height = 110;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, 440, 110, 22); x.clip();
+    x.fillStyle = bg; x.fillRect(0, 0, 440, 110);
+    x.strokeStyle = border; x.lineWidth = 5; rr(x, 3, 3, 434, 104, 19); x.stroke();
+    x.font = "38px sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillText(icon, 22, 56);
+    x.fillStyle = darkText ? "rgba(30,20,40,0.65)" : "rgba(255,255,255,0.65)";
+    x.font = "700 17px Inter, sans-serif"; x.fillText(label, 84, 34);
+    x.fillStyle = darkText ? "#1d1226" : "#ffffff";
+    x.font = "800 23px JetBrains Mono, monospace"; x.fillText(value, 84, 72);
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeSlideTex(item, isPhone = false) {
+    const w = isPhone ? 240 : 380, h = isPhone ? 440 : 260;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, w, h, isPhone ? 28 : 20); x.clip();
+    x.fillStyle = item.bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = item.fg; x.lineWidth = isPhone ? 8 : 6;
+    rr(x, 4, 4, w - 8, h - 8, isPhone ? 24 : 16); x.stroke();
+    if (isPhone) { x.fillStyle = "#000"; rr(x, w/2 - 34, 14, 68, 14, 7); x.fill(); }
+
+    const lightBg = item.bg.startsWith("#ff") || item.bg.startsWith("#ee") || item.bg.startsWith("#ed");
+    x.fillStyle = item.fg; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = `900 ${isPhone ? 26 : 34}px Inter, sans-serif`;
+    x.fillText(item.title, w / 2, h * 0.36);
+    x.fillStyle = lightBg ? "#2b2135" : "#ffffff";
+    x.font = `700 ${isPhone ? 19 : 22}px Inter, sans-serif`;
+    x.fillText(item.sub, w / 2, h * 0.55);
+
+    x.fillStyle = item.fg; rr(x, w * 0.18, h * 0.71, w * 0.64, 40, 20); x.fill();
+    x.fillStyle = lightBg ? "#ffffff" : "#0f1014";
+    x.font = "900 18px JetBrains Mono, monospace";
+    x.fillText(item.price, w / 2, h * 0.71 + 20);
+
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function disposeGroup(group) {
+    while (group.children.length) {
+      const obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material) {
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+  }
+
+  /* =====================================================================
+     A-FRAME 5-DESIGN SPATIAL GAZE ENGINE
+     ===================================================================== */
+  window.SPATIAL_HUB = { visible: false, designIdx: 0, activeCat: -1, instance: null };
+
+  AFRAME.registerComponent("spatial-gaze-hub", {
+    init() {
+      this.root = new THREE.Group();
+      this.el.object3D.add(this.root);
+      this.raycaster = new THREE.Raycaster();
+      this.centerVec = new THREE.Vector2(0, 0);
+      this.triggers = [];
+      this.emblem = null;
+      this.carouselPivot = null;
+      this.gazeTarget = -1;
+      this.gazeTimer = 0;
+      this.t = 0;
+      window.SPATIAL_HUB.instance = this;
+      this.loadDesign(0);
+    },
+
+    buildEmblem(type, accent) {
+      const g = new THREE.Group();
+      const col = new THREE.Color(accent);
+      if (type === "glasses") {
+        const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+        const rL = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.017, 12, 32), m); rL.position.x = -0.095;
+        const rR = rL.clone(); rR.position.x = 0.095;
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, 0.018), m);
+        g.add(rL, rR, br);
+      } else if (type === "diamond") {
+        g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.9, roughness: 0.12 })));
+      } else if (type === "cyberCore") {
+        g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: col, wireframe: true })));
+        g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: 0xff2a85 })));
+      } else if (type === "cloche") {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 }));
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.018, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.9 }));
+        knob.position.y = 0.115;
+        g.add(dome, plate, knob);
+      } else {
+        g.add(new THREE.Mesh(new THREE.TorusKnotGeometry(0.075, 0.024, 56, 8), new THREE.MeshStandardMaterial({ color: 0xff6b9d, metalness: 0.3, roughness: 0.25 })));
+      }
+      g.position.set(0, 0.38, 0.14);
+      return g;
+    },
+
+    buildTriggerMesh(shape, hexColor) {
+      const col = new THREE.Color(hexColor);
+      let geo;
+      if (shape === "gem") geo = new THREE.OctahedronGeometry(0.078, 0);
+      else if (shape === "cube") geo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+      else if (shape === "disc") geo = new THREE.CylinderGeometry(0.075, 0.075, 0.036, 24);
+      else if (shape === "ring") geo = new THREE.TorusGeometry(0.06, 0.024, 14, 28);
+      else geo = new THREE.SphereGeometry(0.072, 24, 24);
+
+      const mat = shape === "cube"
+        ? new THREE.MeshStandardMaterial({ color: col, wireframe: true, emissive: col, emissiveIntensity: 0.6 })
+        : new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.2, emissive: col, emissiveIntensity: 0.22 });
+      const m = new THREE.Mesh(geo, mat);
+      if (shape === "disc") m.rotation.x = Math.PI / 2;
+      return m;
+    },
+
+    loadDesign(idx) {
+      disposeGroup(this.root);
+      this.triggers = [];
+      this.gazeTarget = -1;
+      this.gazeTimer = 0;
+      window.SPATIAL_HUB.designIdx = idx;
+      window.SPATIAL_HUB.activeCat = -1;
+
+      const D = window.AR_DESIGNS[idx];
+
+      // 1. Optional Cyber Frame around physical card
+      if (D.emblemType === "cyberCore") {
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(1.06, 0.64, 0.04),
+          new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.35 })
+        );
+        frame.position.z = 0.03;
+        this.root.add(frame);
+      }
+
+      // 2. Top 3D Emblem
+      this.emblem = this.buildEmblem(D.emblemType, D.accent);
+      this.root.add(this.emblem);
+
+      // 3. Center Floating Brand Text
+      const titleMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.96, 0.18),
+        new THREE.MeshBasicMaterial({ map: makeTextTex(D.title, 512, 96, 52, D.accent, D.font), transparent: true })
+      );
+      titleMesh.position.set(0, 0.02, 0.1);
+      this.root.add(titleMesh);
+
+      // 4. Bottom-Left Contact Pills
+      const p1 = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.54, 0.135),
+        new THREE.MeshBasicMaterial({ map: makePillTex("✉️", "CONTACT", D.email, D.pillBg, D.pillBorder, D.pillDarkText), transparent: true })
+      );
+      p1.position.set(-0.35, -0.22, 0.12);
+      const p2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.54, 0.135),
+        new THREE.MeshBasicMaterial({ map: makePillTex("📞", "CONNECT", D.phone, D.pillBg, D.pillBorder, D.pillDarkText), transparent: true })
+      );
+      p2.position.set(-0.35, -0.38, 0.12);
+      this.root.add(p1, p2);
+
+      // 5. Bottom-Right 3 Interactive 3D Triggers
+      D.categories.forEach((cat, i) => {
+        const trig = this.buildTriggerMesh(D.triggerShape, cat.color);
+        const sx = 0.12 + i * 0.2;
+        trig.position.set(sx, -0.25, 0.14);
+        trig.userData.catIndex = i;
+
+        const lbl = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.21, 0.062),
+          new THREE.MeshBasicMaterial({ map: makeTextTex(cat.label, 220, 64, 30, "#ffffff", "Inter, sans-serif", "rgba(0,0,0,0.58)"), transparent: true })
+        );
+        lbl.position.set(sx, -0.38, 0.12);
+        this.root.add(trig, lbl);
+        this.triggers.push(trig);
+      });
+
+      // 6. Elevated Carousel Pivot
+      this.carouselPivot = new THREE.Group();
+      this.carouselPivot.position.set(0, 0.58, 0.25);
+      this.root.add(this.carouselPivot);
+
+      // Sync bottom quick-tap buttons
+      const bottom = document.getElementById("hudBottom");
+      bottom.innerHTML = "";
+      D.categories.forEach((cat, i) => {
+        const b = document.createElement("button");
+        b.className = "orb-btn";
+        b.innerHTML = `<span class="dot" style="background:${cat.color}"></span>${cat.label}`;
+        b.addEventListener("click", () => this.activateCategory(i));
+        bottom.appendChild(b);
+      });
+
+      // Auto-preview first category so user sees the layout immediately
+      this.activateCategory(0);
+    },
+
+    activateCategory(catIdx) {
+      if (window.SPATIAL_HUB.activeCat === catIdx) return;
+      window.SPATIAL_HUB.activeCat = catIdx;
+      disposeGroup(this.carouselPivot);
+      this.carouselPivot.rotation.set(0, 0, 0);
+
+      const D = window.AR_DESIGNS[window.SPATIAL_HUB.designIdx];
+      const cat = D.categories[catIdx];
+      const n = cat.items.length;
+
+      cat.items.forEach((item, i) => {
+        let mesh;
+        if (cat.style === "phone") {
+          const phone = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.38, 0.024), new THREE.MeshStandardMaterial({ color: 0x16181f, metalness: 0.8, roughness: 0.2 }));
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.35), new THREE.MeshBasicMaterial({ map: makeSlideTex(item, true) }));
+          scr.position.z = 0.014; phone.add(body, scr); mesh = phone;
+        } else if (cat.style === "wide") {
+          mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.3), new THREE.MeshBasicMaterial({ map: makeSlideTex(item, false), side: THREE.DoubleSide }));
+        } else {
+          const fr = new THREE.Group();
+          const bk = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.27, 0.016), new THREE.MeshStandardMaterial({ color: new THREE.Color(D.accent), metalness: 0.5, roughness: 0.25 }));
+          const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.24), new THREE.MeshBasicMaterial({ map: makeSlideTex(item, false) }));
+          pic.position.z = 0.01; fr.add(bk, pic); mesh = fr;
+        }
+
+        if (D.carouselMode === "ring") {
+          const a = (i / n) * Math.PI * 2;
+          const rad = cat.style === "phone" ? 0.38 : 0.46;
+          mesh.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+          mesh.rotation.y = -a + Math.PI / 2;
+        } else if (D.carouselMode === "tiered") {
+          mesh.position.set((i - (n - 1) / 2) * 0.42, (i === 1 ? 0.08 : 0), (i === 1 ? 0.1 : 0));
+          mesh.rotation.y = -(i - (n - 1) / 2) * 0.22;
+        } else if (D.carouselMode === "arc") {
+          const ang = -0.75 + (i / Math.max(1, n - 1)) * 1.5;
+          mesh.position.set(Math.sin(ang) * 0.58, 0.04, Math.cos(ang) * 0.28 - 0.16);
+          mesh.rotation.y = -ang * 0.6;
+        } else if (D.carouselMode === "ferris") {
+          const a = (i / n) * Math.PI * 2;
+          mesh.position.set(Math.cos(a) * 0.34, Math.sin(a) * 0.22, Math.sin(a) * 0.06);
+        } else {
+          // Fan arc
+          const ang = -0.6 + (i / Math.max(1, n - 1)) * 1.2;
+          mesh.position.set(Math.sin(ang) * 0.56, Math.cos(ang) * 0.14 - 0.06, 0.04);
+          mesh.rotation.z = -ang * 0.35;
+        }
+
+        this.carouselPivot.add(mesh);
+      });
+
+      document.querySelectorAll("#hudBottom .orb-btn").forEach((b, i) => b.classList.toggle("active", i === catIdx));
+      if (window.SPATIAL_HUB.visible) {
+        document.getElementById("statusText").textContent = `${D.shortName} · ${cat.label}`;
+      }
+    },
+
+    tick(time, delta) {
+      if (!window.SPATIAL_HUB.visible) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      this.t += dt;
+      const D = window.AR_DESIGNS[window.SPATIAL_HUB.designIdx];
+
+      // Animate top emblem
+      if (this.emblem) {
+        this.emblem.position.z = 0.14 + Math.sin(this.t * 2.2) * 0.02;
+        this.emblem.rotation.y = this.t * 1.1;
+      }
+
+      // Animate carousel according to design mode
+      if (this.carouselPivot) {
+        if (D.carouselMode === "ring") this.carouselPivot.rotation.y += dt * 0.65;
+        else if (D.carouselMode === "ferris") {
+          this.carouselPivot.rotation.z += dt * 0.55;
+          this.carouselPivot.children.forEach(ch => ch.rotation.z = -this.carouselPivot.rotation.z);
+        } else if (D.carouselMode === "fan") {
+          this.carouselPivot.rotation.z = Math.sin(this.t * 1.6) * 0.12;
+        } else {
+          this.carouselPivot.position.y = 0.58 + Math.sin(this.t * 2) * 0.025;
+        }
+      }
+
+      // Animate 3D triggers
+      this.triggers.forEach((tr, i) => {
+        const isOn = i === window.SPATIAL_HUB.activeCat;
+        const targetSc = isOn ? 1.26 : 1.0;
+        tr.scale.setScalar(tr.scale.x + (targetSc - tr.scale.x) * 0.14);
+        if (D.triggerShape === "gem" || D.triggerShape === "cube" || D.triggerShape === "ring") {
+          tr.rotation.y += dt * (isOn ? 2.2 : 0.9);
+          tr.rotation.x += dt * 0.5;
+        }
+      });
+
+      // Gaze Reticle Raycasting
+      const cam = this.el.sceneEl.camera;
+      if (cam && this.triggers.length) {
+        this.raycaster.setFromCamera(this.centerVec, cam);
+        const hits = this.raycaster.intersectObjects(this.triggers, false);
+        const reticle = document.getElementById("gazeReticle");
+        if (hits.length > 0) {
+          const hitIdx = hits[0].object.userData.catIndex;
+          reticle.classList.add("aiming");
+          if (this.gazeTarget === hitIdx) {
+            this.gazeTimer += dt;
+            if (this.gazeTimer >= 0.45) {
+              this.activateCategory(hitIdx);
+              this.gazeTimer = 0;
+            }
+          } else { this.gazeTarget = hitIdx; this.gazeTimer = 0; }
+        } else {
+          reticle.classList.remove("aiming");
+          this.gazeTarget = -1; this.gazeTimer = 0;
+        }
+      }
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>5 Spatial Gaze AR Cards</h2>
+    <p>Scan your <code>targets.mind</code> card, switch between 5 unique AR designs at the top, and aim the center ring at any 3D trigger.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Center Gaze Reticle -->
+  <div class="gaze-reticle" id="gazeReticle"></div>
+
+  <!-- Top HUD: Status + 5-Design Switcher -->
+  <div class="hud-top-wrap">
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Waiting to start…</span>
+    </div>
+    <div class="design-bar" id="designBar"></div>
+  </div>
+
+  <!-- Bottom Quick-Tap Category Fallback -->
+  <div class="hud-bottom" id="hudBottom"></div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="0.9"></a-light>
+    <a-light type="directional" position="1 2 3" intensity="1.25"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity spatial-gaze-hub></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const gazeReticle = document.getElementById("gazeReticle");
+  const hudBottom = document.getElementById("hudBottom");
+  const designBar = document.getElementById("designBar");
+
+  // Populate 5-Design Switcher Bar
+  window.AR_DESIGNS.forEach((d, i) => {
+    const btn = document.createElement("button");
+    btn.className = "design-btn" + (i === 0 ? " active" : "");
+    btn.textContent = d.shortName;
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".design-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+      if (window.SPATIAL_HUB.instance) window.SPATIAL_HUB.instance.loadDesign(i);
+    });
+    designBar.appendChild(btn);
+  });
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera error: " + (e.message || "Check HTTPS & camera permissions.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    gazeReticle.classList.add("visible");
+    statusText.textContent = "Point camera at business card";
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome/Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.SPATIAL_HUB.visible = true;
+    statusDot.classList.add("locked");
+    const D = window.AR_DESIGNS[window.SPATIAL_HUB.designIdx];
+    statusText.textContent = `${D.shortName} · Aim ring at 3D triggers`;
+    hudBottom.classList.add("show");
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.SPATIAL_HUB.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at business card";
+    gazeReticle.classList.remove("aiming");
+  });
+</script>
+</body>
+</html>
