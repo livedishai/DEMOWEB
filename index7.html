@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>25 AR Business Card & Product Concepts</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 30%, #1d1612, #09090b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-family: "Playfair Display", Georgia, serif; font-size: 1.65rem; color: #f3d479; }
+  .start-overlay p { font-size: 0.86rem; color: #cfc6be; max-width: 340px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 30px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #d4af37, #f3d479);
+    color: #0f1014; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(212, 175, 55, 0.35);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Top Status Bar */
+  .hud-top {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.82);
+    border: 1px solid rgba(212, 175, 55, 0.38);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #e86c45; }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 10px #39ff14; }
+
+  /* Scanning Reticle */
+  .scan-guide {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .scan-guide.hidden { opacity: 0; }
+  .scan-box {
+    width: min(74vw, 300px); aspect-ratio: 1.6 / 1;
+    border: 2px dashed rgba(243, 212, 121, 0.8);
+    border-radius: 18px; display: grid; place-items: center;
+    font-size: 0.8rem; font-weight: 700; color: #f3d479;
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  /* Bottom Dock: 25-Concept Switcher + Real Business Actions */
+  .hud-bottom {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 7px;
+    width: calc(100vw - 20px); max-width: 460px;
+  }
+  .hint-pill {
+    font-size: 0.69rem; font-weight: 600; color: rgba(255,255,255,0.92);
+    background: rgba(0, 0, 0, 0.58); padding: 5px 12px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px);
+    text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dock {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+    padding: 5px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  .nav-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-weight: 900;
+    cursor: pointer; flex-shrink: 0; display: grid; place-items: center;
+  }
+  .fx-select {
+    flex: 1; min-width: 0; appearance: none; -webkit-appearance: none;
+    background: linear-gradient(135deg, #d4af37, #f3d479);
+    color: #0f1014; font: inherit; font-size: 0.76rem; font-weight: 800;
+    padding: 8px 12px; border-radius: 99px; border: 0; cursor: pointer; outline: none;
+    text-overflow: ellipsis;
+  }
+  .act-btn {
+    padding: 8px 12px; border-radius: 99px; border: 1px solid rgba(243,212,121,0.45);
+    background: rgba(212, 175, 55, 0.22); color: #f3d479;
+    font: inherit; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .cta-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%;
+  }
+  .cta-link {
+    text-decoration: none; text-align: center;
+    padding: 9px 8px; border-radius: 12px;
+    font-size: 0.73rem; font-weight: 800; letter-spacing: 0.02em;
+    color: #fff; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(15, 16, 20, 0.88); backdrop-filter: blur(12px);
+  }
+  .cta-link.wa { background: #1ea851; border-color: #25d366; }
+  .cta-link.call { background: linear-gradient(135deg, #d4af37, #b8902a); border-color: transparent; color: #0f1014; }
+</style>
+
+<script>
+  /* =====================================================================
+     DEMO BUSINESS & PRODUCT DATA (Replace with client details later)
+     ===================================================================== */
+  window.DEMO_BUSINESS = {
+    brand: "AURA LUXE STUDIO",
+    initials: "AL",
+    owner: "NISHANTH M",
+    role: "FOUNDER & DIRECTOR",
+    tagline: "BESPOKE JEWELRY & LUXURY GIFTS",
+    phone: "+91 98765 43210",
+    whatsapp: "919876543210",
+    email: "hello@auraluxe.in",
+    website: "https://jewels-ai.online",
+    city: "BENGALURU, INDIA",
+    offerCode: "VIP20 · 20% OFF",
+    products: [
+      { icon: "💍", name: "Royal Solitaire", price: "₹48,500", tag: "BESTSELLER", accent: "#f3d479" },
+      { icon: "📿", name: "Temple Choker", price: "₹1,24,000", tag: "BRIDAL", accent: "#e86c45" },
+      { icon: "✨", name: "Diamond Drops", price: "₹36,900", tag: "NEW", accent: "#4ecdc4" },
+      { icon: "👑", name: "Heritage Bangle", price: "₹72,000", tag: "22K GOLD", accent: "#ff75c3" },
+      { icon: "⌚", name: "Chrono Gold", price: "₹89,000", tag: "LIMITED", accent: "#a29bfe" }
+    ]
+  };
+
+  /* ================= CANVAS TEXTURE BUILDERS ================= */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function makeBizTex(opts = {}) {
+    const B = window.DEMO_BUSINESS;
+    const w = opts.w || 640, h = opts.h || 380;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, w, h, 26); x.clip();
+
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, opts.bg1 || "#191a20"); g.addColorStop(1, opts.bg2 || "#0b0c0f");
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+
+    if (opts.grid) {
+      x.strokeStyle = "rgba(102,217,255,0.14)"; x.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 28) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, h); x.stroke(); }
+      for (let gy = 0; gy < h; gy += 28) { x.beginPath(); x.moveTo(0, gy); x.lineTo(w, gy); x.stroke(); }
+    }
+
+    const acc = opts.accent || "#d4af37";
+    x.strokeStyle = acc; x.lineWidth = 6; rr(x, 6, 6, w - 12, h - 12, 22); x.stroke();
+
+    x.fillStyle = acc;
+    x.font = opts.serif ? "800 34px Playfair Display, Georgia, serif" : "900 32px Inter, sans-serif";
+    x.textAlign = "left"; x.textBaseline = "top";
+    x.fillText(opts.title || B.brand, 32, 28);
+
+    x.fillStyle = "rgba(255,255,255,0.7)"; x.font = "700 15px Inter, sans-serif";
+    x.fillText(opts.sub || B.tagline, 32, 74);
+
+    x.fillStyle = acc; x.globalAlpha = 0.4; x.fillRect(32, 112, w - 64, 2); x.globalAlpha = 1;
+
+    x.fillStyle = "#ffffff"; x.font = "900 28px Inter, sans-serif";
+    x.fillText(B.owner, 32, 138);
+    x.fillStyle = acc; x.font = "700 17px Inter, sans-serif";
+    x.fillText(B.role, 32, 178);
+
+    x.fillStyle = "rgba(255,255,255,0.88)"; x.font = "700 19px JetBrains Mono, monospace";
+    x.fillText(B.phone + "  ·  " + B.city, 32, h - 94);
+    x.fillStyle = acc;
+    x.fillText(B.email + "  ·  " + B.website.replace("https://", ""), 32, h - 54);
+
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeProdTex(prod, opts = {}) {
+    const w = 320, h = 380;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, w, h, 24); x.clip();
+
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, opts.bg1 || "#1d1e26"); g.addColorStop(1, opts.bg2 || "#0d0e12");
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+
+    const acc = opts.accent || prod.accent || "#f3d479";
+    x.strokeStyle = acc; x.lineWidth = 6; rr(x, 5, 5, w - 10, h - 10, 20); x.stroke();
+
+    // Tag
+    x.fillStyle = acc; rr(x, 80, 20, 160, 32, 16); x.fill();
+    x.fillStyle = "#0f1014"; x.font = "900 15px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(prod.tag, 160, 36);
+
+    // Visual
+    x.fillStyle = "rgba(255,255,255,0.06)";
+    x.beginPath(); x.arc(160, 148, 68, 0, Math.PI * 2); x.fill();
+    x.font = "74px sans-serif";
+    x.fillText(prod.icon, 160, 156);
+
+    // Name & Price
+    x.fillStyle = "#ffffff"; x.font = "800 26px Inter, sans-serif";
+    x.fillText(prod.name, 160, 266);
+    x.fillStyle = acc; x.font = "900 32px Inter, sans-serif";
+    x.fillText(prod.price, 160, 318);
+
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeStripTex(line1, line2, bg = "#14151a", fg = "#f3d479") {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 140;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, 512, 140, 20); x.clip();
+    x.fillStyle = bg; x.fillRect(0, 0, 512, 140);
+    x.strokeStyle = fg; x.lineWidth = 5; rr(x, 4, 4, 504, 132, 16); x.stroke();
+    x.fillStyle = fg; x.font = "900 32px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(line1, 256, 52);
+    x.fillStyle = "#ffffff"; x.font = "700 20px JetBrains Mono, monospace";
+    x.fillText(line2, 256, 98);
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function disposeGroup(group) {
+    while (group.children.length) {
+      const obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material) {
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+  }
+
+  /* =====================================================================
+     ALL 25 UNIQUE BUSINESS + PRODUCT AR CONCEPTS
+     ===================================================================== */
+  window.AR_CONCEPTS = [
+    /* 01. Pop-Up Mini Storefront */
+    {
+      name: "01. Pop-Up Mini Storefront",
+      hint: "Boutique facade unfolds with glowing brand sign & 3 window products",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.66), new THREE.MeshBasicMaterial({ map: makeStripTex(B.owner + " · " + B.phone, B.city + " · " + B.website.replace("https://",""), "#14100e", "#d4af37") }));
+        base.position.set(0, -0.28, 0.04);
+        const facade = new THREE.Group(); facade.position.set(0, -0.02, 0.04);
+        const roof = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.22), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, B.tagline, "#24120c", "#f3d479") }));
+        roof.position.set(0, 0.42, 0.02); facade.add(roof);
+        B.products.slice(0, 3).forEach((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(-0.36 + i * 0.36, 0.12, 0.03); facade.add(m);
+        });
+        g.add(base, facade);
+        return { facade, open: true };
+      },
+      update(t, dt, s) {
+        const target = s.open ? 0.15 : -1.4;
+        s.facade.rotation.x += (target - s.facade.rotation.x) * 0.08;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 02. 3D Product Pedestal & Ticker */
+    {
+      name: "02. Product Pedestal & Ticker",
+      hint: "Flagship product rotates above glowing base with business ticker",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.014, 12, 48), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+        ring.position.set(0, 0.1, 0.05);
+        const prod = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0]), side: THREE.DoubleSide }));
+        prod.position.set(0, 0.12, 0.28);
+        const ticker = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.26), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand + " · " + B.owner, B.phone + "  ·  " + B.offerCode) }));
+        ticker.position.set(0, -0.3, 0.12);
+        g.add(ring, prod, ticker);
+        return { prod, pIdx: 0 };
+      },
+      update(t, dt, s) { s.prod.rotation.y = t * 1.1; s.prod.position.z = 0.28 + Math.sin(t * 2.5) * 0.03; },
+      onTap(s) {
+        s.pIdx = (s.pIdx + 1) % window.DEMO_BUSINESS.products.length;
+        s.prod.material.map.dispose();
+        s.prod.material.map = makeProdTex(window.DEMO_BUSINESS.products[s.pIdx]);
+        s.prod.material.needsUpdate = true;
+      }
+    },
+
+    /* 03. Sliding Glass Showcase */
+    {
+      name: "03. Sliding Glass Showcase",
+      hint: "Business card stays left; tap Action to slide next product on right",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.46), new THREE.MeshBasicMaterial({ map: makeBizTex() }));
+        biz.position.set(-0.34, 0, 0.12);
+        const cards = B.products.slice(0, 4).map(p => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), new THREE.MeshBasicMaterial({ map: makeProdTex(p), transparent: true }));
+          g.add(m); return m;
+        });
+        g.add(biz);
+        return { cards, active: 0 };
+      },
+      update(t, dt, s) {
+        s.cards.forEach((c, i) => {
+          const isCur = i === s.active;
+          c.position.x += ((isCur ? 0.36 : 0.75) - c.position.x) * 0.1;
+          c.position.z += ((isCur ? 0.16 : 0.02) - c.position.z) * 0.1;
+          c.material.opacity += ((isCur ? 1 : 0.15) - c.material.opacity) * 0.1;
+        });
+      },
+      onTap(s) { s.active = (s.active + 1) % s.cards.length; }
+    },
+
+    /* 04. Tiered Luxury Display Stand */
+    {
+      name: "04. Tiered Luxury Display Stand",
+      hint: "3-tier riser: Brand sign top, 3 bestsellers middle, Contact base",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const top = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.2), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, B.tagline, "#21150e", "#f3d479") }));
+        top.position.set(0, 0.44, 0.16);
+        const prods = B.products.slice(0, 3).map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(-0.36 + i * 0.36, 0.08, 0.12 + (i === 1 ? 0.08 : 0));
+          g.add(m); return m;
+        });
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.22), new THREE.MeshBasicMaterial({ map: makeStripTex(B.owner + " · " + B.role, B.phone + " · " + B.city) }));
+        base.position.set(0, -0.28, 0.08);
+        g.add(top, base);
+        return { prods };
+      },
+      update(t, dt, s) { s.prods.forEach((p, i) => p.position.y = 0.08 + Math.sin(t * 2.2 + i) * 0.02); }
+    },
+
+    /* 05. Holographic Shelf Wall */
+    {
+      name: "05. Holographic Shelf Wall",
+      hint: "Floating retail shelf wall — tap Action to spotlight next product",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const hdr = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.22), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, B.phone + " · " + B.website.replace("https://","")) }));
+        hdr.position.set(0, 0.46, 0.1);
+        const spots = [[-0.36, 0.14], [0, 0.14], [0.36, 0.14], [-0.18, -0.26], [0.18, -0.26]];
+        const items = B.products.map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.35), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(spots[i][0], spots[i][1], 0.08);
+          g.add(m); return m;
+        });
+        g.add(hdr);
+        return { items, focus: 0 };
+      },
+      update(t, dt, s) {
+        s.items.forEach((m, i) => {
+          const on = i === s.focus;
+          m.position.z += ((on ? 0.24 : 0.08) - m.position.z) * 0.1;
+          const sc = on ? 1.18 : 0.94;
+          m.scale.setScalar(m.scale.x + (sc - m.scale.x) * 0.1);
+        });
+      },
+      onTap(s) { s.focus = (s.focus + 1) % s.items.length; }
+    },
+
+    /* 06. Swiss-Army Swatch Fan-Out */
+    {
+      name: "06. Swiss-Army Swatch Fan-Out",
+      hint: "Tap Action to fan out or close 4 product swatches from your card",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.5), new THREE.MeshBasicMaterial({ map: makeBizTex() }));
+        biz.position.set(0, -0.1, 0.16);
+        const fans = B.products.slice(0, 4).map((p, i) => {
+          const piv = new THREE.Group(); piv.position.set(0, -0.32, 0.08 + i * 0.01);
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.44), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(0, 0.42, 0); piv.add(m); g.add(piv); return piv;
+        });
+        g.add(biz);
+        return { fans, open: true };
+      },
+      update(t, dt, s) {
+        const angles = [0.65, 0.22, -0.22, -0.65];
+        s.fans.forEach((f, i) => {
+          const tgt = s.open ? angles[i] : 0;
+          f.rotation.z += (tgt - f.rotation.z) * 0.09;
+        });
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 07. 3D Flip-Catalog Book */
+    {
+      name: "07. 3D Flip-Catalog Book",
+      hint: "Tap Action to flip pages from Business Cover to Products",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const backPage = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.56), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[1]) }));
+        backPage.position.set(0.24, 0, 0.08);
+        const piv = new THREE.Group(); piv.position.set(0, 0, 0.1);
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.56), new THREE.MeshBasicMaterial({ map: makeBizTex({ w: 420, h: 480 }), side: THREE.DoubleSide }));
+        front.position.x = 0.24;
+        const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.56), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0]), side: THREE.DoubleSide }));
+        inner.position.set(0.24, 0, -0.005); inner.rotation.y = Math.PI;
+        piv.add(front, inner); g.add(backPage, piv);
+        return { piv, open: true };
+      },
+      update(t, dt, s) { s.piv.rotation.y += ((s.open ? -2.8 : -0.1) - s.piv.rotation.y) * 0.09; },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 08. Vertical Conveyor Belt */
+    {
+      name: "08. Vertical Conveyor Belt",
+      hint: "Business card anchored left; products glide continuously on right",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.44), new THREE.MeshBasicMaterial({ map: makeBizTex() }));
+        biz.position.set(-0.34, 0, 0.14);
+        const belt = B.products.slice(0, 4).map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.42), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          g.add(m); return { m, off: i / 4 };
+        });
+        g.add(biz);
+        return { belt };
+      },
+      update(t, dt, s) {
+        s.belt.forEach(b => {
+          const k = (t * 0.22 + b.off) % 1;
+          const y = -0.65 + k * 1.3;
+          b.m.position.set(0.36, y, 0.12);
+          b.m.scale.setScalar(1 - Math.abs(y) * 0.45);
+        });
+      }
+    },
+
+    /* 09. Accordion Tri-Fold Brochure */
+    {
+      name: "09. Accordion Tri-Fold",
+      hint: "Founder left, Featured Product center, Contact & Offer right",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const center = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0]) }));
+        center.position.z = 0.12;
+        const lP = new THREE.Group(); lP.position.set(-0.23, 0, 0.12);
+        const lM = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), new THREE.MeshBasicMaterial({ map: makeBizTex({ w: 420, h: 480 }), side: THREE.DoubleSide }));
+        lM.position.x = -0.23; lP.add(lM);
+        const rP = new THREE.Group(); rP.position.set(0.23, 0, 0.12);
+        const rM = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[1]), side: THREE.DoubleSide }));
+        rM.position.x = 0.23; rP.add(rM);
+        g.add(center, lP, rP);
+        return { lP, rP, open: true };
+      },
+      update(t, dt, s) {
+        const a = s.open ? 0.45 : 1.45;
+        s.lP.rotation.y += (a - s.lP.rotation.y) * 0.09;
+        s.rP.rotation.y += (-a - s.rP.rotation.y) * 0.09;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 10. Pull-Out Product Drawers */
+    {
+      name: "10. Pull-Out Product Drawers",
+      hint: "Tap Action to slide 3 product trays out from behind your card",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.52), new THREE.MeshBasicMaterial({ map: makeBizTex() }));
+        biz.position.z = 0.14;
+        const l = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.42), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0]) }));
+        const r = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.42), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[1]) }));
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.22), new THREE.MeshBasicMaterial({ map: makeStripTex(B.products[2].icon + " " + B.products[2].name, B.products[2].price + " · " + B.offerCode) }));
+        l.position.z = r.position.z = b.position.z = 0.06;
+        g.add(biz, l, r, b);
+        return { l, r, b, open: true };
+      },
+      update(t, dt, s) {
+        const o = s.open ? 1 : 0;
+        s.l.position.x += ((-0.65 * o) - s.l.position.x) * 0.1;
+        s.r.position.x += ((0.65 * o) - s.r.position.x) * 0.1;
+        s.b.position.y += ((-0.42 * o) - s.b.position.y) * 0.1;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 11. 3D Orbiting Product Ring */
+    {
+      name: "11. 3D Orbiting Product Ring",
+      hint: "5 products orbit smoothly around your floating business card",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.48), new THREE.MeshBasicMaterial({ map: makeBizTex() }));
+        biz.position.z = 0.12;
+        const prods = B.products.map(p => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.4), new THREE.MeshBasicMaterial({ map: makeProdTex(p), side: THREE.DoubleSide }));
+          g.add(m); return m;
+        });
+        g.add(biz);
+        return { prods, speed: 0.75 };
+      },
+      update(t, dt, s) {
+        s.speed += (0.75 - s.speed) * 0.04;
+        s.prods.forEach((p, i) => {
+          const a = t * s.speed + (i / s.prods.length) * Math.PI * 2;
+          p.position.set(Math.cos(a) * 0.78, Math.sin(a * 2) * 0.06, 0.22 + Math.sin(a) * 0.28);
+          p.rotation.y = -Math.cos(a) * 0.3;
+        });
+      },
+      onTap(s) { s.speed = 3.8; }
+    },
+
+    /* 12. Ferris Wheel Showcase */
+    {
+      name: "12. Ferris Wheel Showcase",
+      hint: "Products rotate vertically on a floating wheel above your card",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand + " · " + B.owner, B.phone + " · " + B.city) }));
+        biz.position.set(0, -0.32, 0.14);
+        const prods = B.products.slice(0, 4).map(p => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.4), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          g.add(m); return m;
+        });
+        g.add(biz);
+        return { prods };
+      },
+      update(t, dt, s) {
+        s.prods.forEach((p, i) => {
+          const a = t * 0.8 + (i / 4) * Math.PI * 2;
+          p.position.set(Math.cos(a) * 0.46, 0.16 + Math.sin(a) * 0.28, 0.16 + Math.sin(a) * 0.1);
+        });
+      }
+    },
+
+    /* 13. Exploded Z-Depth Layers */
+    {
+      name: "13. Exploded Z-Depth Layers",
+      hint: "Tap Action to expand Brand, Product Grid & Contact in 3D depth",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const l1 = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.56), new THREE.MeshBasicMaterial({ map: makeBizTex(), transparent: true, opacity: 0.92 }));
+        const l2 = new THREE.Group();
+        B.products.slice(0, 3).forEach((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: makeProdTex(p), transparent: true, opacity: 0.92 }));
+          m.position.x = -0.35 + i * 0.35; l2.add(m);
+        });
+        const l3 = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.24), new THREE.MeshBasicMaterial({ map: makeStripTex(B.offerCode, B.phone + " · " + B.website.replace("https://",""), "#21120e", "#f3d479") }));
+        g.add(l1, l2, l3);
+        return { l1, l2, l3, open: true };
+      },
+      update(t, dt, s) {
+        const o = s.open ? 1 : 0;
+        s.l1.position.z += ((0.06) - s.l1.position.z) * 0.1;
+        s.l2.position.z += ((0.08 + o * 0.2) - s.l2.position.z) * 0.1;
+        s.l3.position.z += ((0.1 + o * 0.38) - s.l3.position.z) * 0.1;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 14. Floating Ribbon Spiral */
+    {
+      name: "14. Floating Ribbon Spiral",
+      hint: "Products spiral upward in 3D space toward your brand crest",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.22), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, B.owner + " · " + B.phone) }));
+        crest.position.set(0, 0.45, 0.26);
+        const spiral = new THREE.Group();
+        B.products.forEach((p, i) => {
+          const a = i * 1.25;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36), new THREE.MeshBasicMaterial({ map: makeProdTex(p), side: THREE.DoubleSide }));
+          m.position.set(Math.cos(a) * 0.42, -0.25 + i * 0.14, 0.14 + Math.sin(a) * 0.22);
+          spiral.add(m);
+        });
+        g.add(crest, spiral);
+        return { spiral };
+      },
+      update(t, dt, s) { s.spiral.rotation.y = t * 0.7; }
+    },
+
+    /* 15. Overhead Product Arc */
+    {
+      name: "15. Overhead Product Arc",
+      hint: "Business card rests at base while 5 products curve in an arc above",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.56), new THREE.MeshBasicMaterial({ map: makeBizTex() }));
+        biz.position.set(0, -0.14, 0.1);
+        const prods = B.products.map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          const ang = -0.9 + (i / 4) * 1.8;
+          m.position.set(Math.sin(ang) * 0.72, 0.24 + Math.cos(ang) * 0.24, 0.16);
+          m.rotation.z = -ang * 0.35;
+          g.add(m); return { m, baseY: m.position.y };
+        });
+        g.add(biz);
+        return { prods };
+      },
+      update(t, dt, s) { s.prods.forEach((p, i) => p.m.position.y = p.baseY + Math.sin(t * 2.5 + i) * 0.025); }
+    },
+
+    /* 16. Pendulum Wipe Card */
+    {
+      name: "16. Pendulum Wipe Card",
+      hint: "Swinging brand badge wipes between Business Info & Featured Product",
+      build(g) {
+        const cv = document.createElement("canvas"); cv.width = 768; cv.height = 460;
+        const ctx = cv.getContext("2d");
+        const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.635), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+        mesh.position.z = 0.08; g.add(mesh);
+        return { ctx, tex, running: true };
+      },
+      update(t, dt, s) {
+        const B = window.DEMO_BUSINESS, P = B.products[0], ctx = s.ctx, W = 768, H = 460;
+        const ang = s.running ? Math.sin(t * 1.45) * 0.36 : 0;
+        const px = W * 0.5, py = -H * 0.8, len = -py + H * 0.74;
+        const xT = px - py * Math.tan(ang), xB = px + (H - py) * Math.tan(ang);
+        ctx.clearRect(0, 0, W, H);
+        ctx.save(); rr(ctx, 0, 0, W, H, 28); ctx.clip();
+        ctx.fillStyle = "#16171d"; ctx.fillRect(0, 0, W, H);
+
+        // Right: Business Info
+        ctx.save(); ctx.beginPath(); ctx.moveTo(xT, 0); ctx.lineTo(W+150, 0); ctx.lineTo(W+150, H); ctx.lineTo(xB, H); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = "#14151a"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#f3d479"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "900 46px Playfair Display,serif"; ctx.fillText(B.brand, W/2, 130);
+        ctx.fillStyle = "#fff"; ctx.font = "800 32px Inter,sans-serif"; ctx.fillText(B.owner + " · " + B.role, W/2, 210);
+        ctx.fillStyle = "#dcb9ae"; ctx.font = "700 24px JetBrains Mono,monospace"; ctx.fillText(B.phone + " · " + B.city, W/2, 285);
+        ctx.restore();
+
+        // Left: Featured Product Promo
+        ctx.save(); ctx.beginPath(); ctx.moveTo(-150, 0); ctx.lineTo(xT, 0); ctx.lineTo(xB, H); ctx.lineTo(-150, H); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = "#e86c45"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#171211"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "76px sans-serif"; ctx.fillText(P.icon, W/2, 135);
+        ctx.font = "900 48px Inter,sans-serif"; ctx.fillText(P.name + " · " + P.price, W/2, 240);
+        ctx.fillStyle = "#fff8f5"; ctx.font = "800 26px Inter,sans-serif"; ctx.fillText(B.offerCode, W/2, 315);
+        ctx.restore();
+
+        const bx = px + len * Math.sin(ang), by = py + len * Math.cos(ang);
+        ctx.beginPath(); ctx.moveTo(xT, 0); ctx.lineTo(bx, by); ctx.strokeStyle = "#f3d479"; ctx.lineWidth = 4; ctx.stroke();
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(-ang);
+        ctx.fillStyle = "#0f1014"; rr(ctx, -38, -38, 76, 76, 18); ctx.fill();
+        ctx.fillStyle = "#f3d479"; ctx.font = "900 28px Inter,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(B.initials, 0, 2); ctx.restore();
+        ctx.restore();
+        s.tex.needsUpdate = true;
+      },
+      onTap(s) { s.running = !s.running; }
+    },
+
+    /* 17. Scratch-Off Product & Offer */
+    {
+      name: "17. Scratch-Off Offer Card",
+      hint: "Tap Action to peel back gold foil & reveal VIP offer + product",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const under = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.62), new THREE.MeshBasicMaterial({ map: makeStripTex(B.offerCode + " · " + B.products[0].name, B.products[0].price + " · " + B.phone, "#1a1210", "#f3d479") }));
+        under.position.z = 0.08;
+        const foil = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.62), new THREE.MeshBasicMaterial({ map: makeStripTex("TAP ACTION TO REVEAL", B.brand + " VIP OFFER", "#c89b2b", "#110d0c"), transparent: true }));
+        foil.position.z = 0.12;
+        g.add(under, foil);
+        return { foil, revealed: false };
+      },
+      update(t, dt, s) {
+        s.foil.material.opacity += ((s.revealed ? 0 : 1) - s.foil.material.opacity) * 0.1;
+        s.foil.position.z += ((s.revealed ? 0.3 : 0.12) - s.foil.position.z) * 0.1;
+      },
+      onTap(s) { s.revealed = !s.revealed; }
+    },
+
+    /* 18. 3D Gift Box Unbox */
+    {
+      name: "18. 3D Gift Box Unbox",
+      hint: "Tap Action to pop the branded gift lid & float products upward",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.42, 0.24), new THREE.MeshStandardMaterial({ color: 0x241010, roughness: 0.4 }));
+        box.position.z = 0.12;
+        const lid = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.46), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, "TAP TO UNBOX", "#d4af37", "#110d0c") }));
+        lid.position.z = 0.25;
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0]) }));
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[1]) }));
+        p1.position.set(-0.22, 0, 0.12); p2.position.set(0.22, 0, 0.12);
+        g.add(box, lid, p1, p2);
+        return { lid, p1, p2, open: true };
+      },
+      update(t, dt, s) {
+        const o = s.open ? 1 : 0;
+        s.lid.position.y += ((o * 0.48) - s.lid.position.y) * 0.09;
+        s.lid.position.z += ((0.25 + o * 0.2) - s.lid.position.z) * 0.09;
+        s.p1.position.z += ((0.12 + o * 0.28) - s.p1.position.z) * 0.09;
+        s.p2.position.z += ((0.12 + o * 0.28) - s.p2.position.z) * 0.09;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 19. Spin-the-Product Wheel */
+    {
+      name: "19. Spin-the-Product Wheel",
+      hint: "Tap Action to spin the product & offer wheel",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const wheel = new THREE.Group(); wheel.position.set(0, 0.08, 0.16);
+        B.products.forEach((p, i) => {
+          const a = (i / 5) * Math.PI * 2;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.33), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0);
+          wheel.add(m);
+        });
+        const hub = new THREE.Mesh(new THREE.CircleGeometry(0.14, 24), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+        hub.position.z = 0.02; wheel.add(hub);
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.2), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, B.offerCode) }));
+        bar.position.set(0, -0.38, 0.12);
+        g.add(wheel, bar);
+        return { wheel, vel: 5 };
+      },
+      update(t, dt, s) { s.wheel.rotation.z += s.vel * dt; s.vel *= 0.985; },
+      onTap(s) { s.vel = 10 + Math.random() * 8; }
+    },
+
+    /* 20. Tilt-Shift (Lenticular) Card */
+    {
+      name: "20. Tilt-Shift Lenticular",
+      hint: "Smoothly flips between Business Info & Featured Product",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const holder = new THREE.Group(); holder.position.z = 0.14;
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.62), new THREE.MeshBasicMaterial({ map: makeBizTex(), side: THREE.DoubleSide }));
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.62), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0]), side: THREE.DoubleSide }));
+        back.rotation.y = Math.PI; back.position.z = -0.01;
+        holder.add(front, back); g.add(holder);
+        return { holder };
+      },
+      update(t, dt, s) { s.holder.rotation.y = Math.sin(t * 1.1) * Math.PI * 0.55; }
+    },
+
+    /* 21. Luxury Magazine Spread */
+    {
+      name: "21. Luxury Magazine Spread",
+      hint: "Tap Action to open the cover into a 2-page editorial spread",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const right = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.64), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[1], { bg1: "#f6f1e9", bg2: "#e8dfd2", accent: "#a82a0e" }) }));
+        right.position.set(0.27, 0, 0.08);
+        const leftPiv = new THREE.Group(); leftPiv.position.set(0, 0, 0.1);
+        const cover = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.64), new THREE.MeshBasicMaterial({ map: makeBizTex({ w: 420, h: 500, serif: true }), side: THREE.DoubleSide }));
+        cover.position.x = 0.27;
+        leftPiv.add(cover); g.add(right, leftPiv);
+        return { leftPiv, open: true };
+      },
+      update(t, dt, s) { s.leftPiv.rotation.y += ((s.open ? -2.85 : -0.1) - s.leftPiv.rotation.y) * 0.09; },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 22. Split-Flap Departure Board */
+    {
+      name: "22. Split-Flap Business Board",
+      hint: "Tap Action to flip between Brand, Owner & Top Products",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const cv = document.createElement("canvas"); cv.width = 640; cv.height = 380;
+        const ctx = cv.getContext("2d");
+        const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.62), new THREE.MeshBasicMaterial({ map: tex }));
+        mesh.position.z = 0.1; g.add(mesh);
+        const slides = [
+          [B.brand, B.tagline],
+          [B.owner, B.phone],
+          ...B.products.map(p => [p.name.toUpperCase(), p.price + " · " + p.tag])
+        ];
+        return { ctx, tex, slides, idx: 0, timer: 0, sc: 0 };
+      },
+      update(t, dt, s) {
+        s.timer += dt; if (s.timer > 2.8) { s.timer = 0; s.idx++; s.sc = 0.4; }
+        if (s.sc > 0) s.sc -= dt;
+        const [t1, t2] = s.slides[s.idx % s.slides.length];
+        const x = s.ctx, chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        const disp = s.sc > 0 ? [...t1].map(c => c === " " ? " " : chars[Math.floor(Math.random()*chars.length)]).join("") : t1;
+        x.fillStyle = "#111216"; x.fillRect(0, 0, 640, 380);
+        x.strokeStyle = "#f3d479"; x.lineWidth = 6; x.strokeRect(8, 8, 624, 364);
+        x.fillStyle = "#f3d479"; x.font = "700 18px JetBrains Mono,monospace"; x.textAlign = "center";
+        x.fillText("LIVE BUSINESS & CATALOG BOARD", 320, 66);
+        x.fillStyle = "#1d1f26"; rr(x, 36, 120, 568, 110, 14); x.fill();
+        x.fillStyle = "#fff"; x.font = "900 42px JetBrains Mono,monospace"; x.textBaseline = "middle";
+        x.fillText(disp, 320, 175);
+        x.fillStyle = "#e86c45"; x.font = "800 28px Inter,sans-serif";
+        x.fillText(t2, 320, 295);
+        s.tex.needsUpdate = true;
+      },
+      onTap(s) { s.idx++; s.timer = 0; s.sc = 0.4; }
+    },
+
+    /* 23. Holographic Diorama Window */
+    {
+      name: "23. Holographic Diorama Room",
+      hint: "Recessed 3D showroom inside your card with products on shelves",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const room = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.64, 0.55), new THREE.MeshStandardMaterial({ color: 0x151120, side: THREE.BackSide }));
+        room.position.z = -0.27;
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.62, 0.53, 5, 3, 3), new THREE.MeshBasicMaterial({ color: 0xd4af37, wireframe: true, transparent: true, opacity: 0.25 }));
+        wire.position.z = -0.27;
+        const prods = B.products.slice(0, 3).map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(-0.32 + i * 0.32, 0.02, -0.18); g.add(m); return m;
+        });
+        const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.18), new THREE.MeshBasicMaterial({ map: makeStripTex(B.brand, B.phone + " · " + B.city) }));
+        frame.position.set(0, -0.32, 0.04);
+        g.add(room, wire, frame);
+        return { prods };
+      },
+      update(t, dt, s) { s.prods.forEach((p, i) => p.position.y = 0.02 + Math.sin(t * 2.2 + i) * 0.025); }
+    },
+
+    /* 24. Founder Portrait + Product Strip */
+    {
+      name: "24. Founder Bio + Product Strip",
+      hint: "Executive founder card on top with gliding product strip below",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const founder = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.44), new THREE.MeshBasicMaterial({ map: makeBizTex({ serif: true }) }));
+        founder.position.set(0, 0.18, 0.14);
+        const strip = B.products.slice(0, 3).map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.36), new THREE.MeshBasicMaterial({ map: makeProdTex(p) }));
+          m.position.set(-0.35 + i * 0.35, -0.28, 0.12); g.add(m); return m;
+        });
+        g.add(founder);
+        return { strip };
+      },
+      update(t, dt, s) { s.strip.forEach((m, i) => m.position.z = 0.12 + Math.sin(t * 2.6 + i) * 0.03); }
+    },
+
+    /* 25. Blueprint Spec Card */
+    {
+      name: "25. Blueprint Spec Card",
+      hint: "Architectural blueprint header with product spec callouts",
+      build(g) {
+        const B = window.DEMO_BUSINESS;
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.46), new THREE.MeshBasicMaterial({ map: makeBizTex({ bg1: "#0a1e38", bg2: "#051020", accent: "#66d9ff", grid: true }) }));
+        biz.position.set(0, 0.14, 0.1);
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.36), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[0], { bg1: "#0a1e38", bg2: "#051020", accent: "#66d9ff" }) }));
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.36), new THREE.MeshBasicMaterial({ map: makeProdTex(B.products[1], { bg1: "#0a1e38", bg2: "#051020", accent: "#66d9ff" }) }));
+        p1.position.set(-0.32, -0.32, 0.16); p2.position.set(0.32, -0.32, 0.16);
+        const cage = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.5, 0.12), new THREE.MeshBasicMaterial({ color: 0x66d9ff, wireframe: true, transparent: true, opacity: 0.35 }));
+        cage.position.set(0, 0.14, 0.1);
+        g.add(biz, p1, p2, cage);
+        return { p1, p2 };
+      },
+      update(t, dt, s) {
+        s.p1.position.z = 0.16 + Math.sin(t * 2.2) * 0.025;
+        s.p2.position.z = 0.16 + Math.cos(t * 2.2) * 0.025;
+      }
+    }
+  ];
+
+  /* ================= A-FRAME ENGINE ================= */
+  window.AR_BIZ = { visible: false, idx: 0, instance: null };
+
+  AFRAME.registerComponent("ar-biz-suite", {
+    init() {
+      this.group = new THREE.Group();
+      this.el.object3D.add(this.group);
+      this.state = null;
+      this.t = 0;
+      window.AR_BIZ.instance = this;
+      this.loadConcept(0);
+    },
+    loadConcept(idx) {
+      disposeGroup(this.group);
+      const list = window.AR_CONCEPTS;
+      window.AR_BIZ.idx = (idx + list.length) % list.length;
+      this.state = list[window.AR_BIZ.idx].build(this.group);
+      this.t = 0;
+    },
+    triggerAction() {
+      const c = window.AR_CONCEPTS[window.AR_BIZ.idx];
+      if (c.onTap && this.state) c.onTap(this.state);
+    },
+    tick(time, delta) {
+      if (!window.AR_BIZ.visible || !this.state) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      this.t += dt;
+      const c = window.AR_CONCEPTS[window.AR_BIZ.idx];
+      if (c.update) c.update(this.t, dt, this.state);
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>AR Business Card Suite</h2>
+    <p>Tap below to scan your <code>targets.mind</code> card and preview all 25 animated Business Info &amp; Product concepts.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Scanning Reticle -->
+  <div class="scan-guide hidden" id="scanGuide">
+    <div class="scan-box">Align business card inside frame</div>
+  </div>
+
+  <!-- Bottom Switcher + Real Business Actions -->
+  <div class="hud-bottom">
+    <div class="hint-pill" id="hintPill">01. Pop-Up Mini Storefront</div>
+    <div class="dock">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous Concept">←</button>
+      <select class="fx-select" id="fxSelect" aria-label="Select AR Concept"></select>
+      <button class="act-btn" id="actBtn">Action</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next Concept">→</button>
+    </div>
+    <div class="cta-row">
+      <a class="cta-link wa" id="linkWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="cta-link call" id="linkCall" href="#">Call Now</a>
+      <a class="cta-link" id="linkWeb" href="#" target="_blank" rel="noopener">Website</a>
+    </div>
+  </div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="0.95"></a-light>
+    <a-light type="directional" position="1 2 3" intensity="1.2"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity ar-biz-suite></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const B = window.DEMO_BUSINESS;
+  document.getElementById("linkWa").href = `https://wa.me/${B.whatsapp}?text=${encodeURIComponent("Hi! I scanned your AR Business Card.")}`;
+  document.getElementById("linkCall").href = `tel:${B.phone.replace(/\s+/g, "")}`;
+  document.getElementById("linkWeb").href = B.website;
+
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const scanGuide = document.getElementById("scanGuide");
+  const fxSelect = document.getElementById("fxSelect");
+  const hintPill = document.getElementById("hintPill");
+
+  window.AR_CONCEPTS.forEach((c, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = c.name;
+    fxSelect.appendChild(opt);
+  });
+
+  function switchConcept(idx) {
+    const total = window.AR_CONCEPTS.length;
+    const next = (idx + total) % total;
+    if (window.AR_BIZ.instance) window.AR_BIZ.instance.loadConcept(next);
+    fxSelect.value = next;
+    hintPill.textContent = window.AR_CONCEPTS[next].hint;
+  }
+
+  fxSelect.addEventListener("change", e => switchConcept(Number(e.target.value)));
+  document.getElementById("prevBtn").addEventListener("click", () => switchConcept(window.AR_BIZ.idx - 1));
+  document.getElementById("nextBtn").addEventListener("click", () => switchConcept(window.AR_BIZ.idx + 1));
+  document.getElementById("actBtn").addEventListener("click", () => {
+    if (window.AR_BIZ.instance) window.AR_BIZ.instance.triggerAction();
+  });
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera error: " + (e.message || "Check HTTPS & camera permissions.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    scanGuide.classList.remove("hidden");
+    statusText.textContent = "Point camera at business card";
+    hintPill.textContent = window.AR_CONCEPTS[0].hint;
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome/Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.AR_BIZ.visible = true;
+    statusDot.classList.add("locked");
+    statusText.textContent = B.brand + " · AR Locked";
+    scanGuide.classList.add("hidden");
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.AR_BIZ.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at business card";
+    scanGuide.classList.remove("hidden");
+  });
+</script>
+</body>
+</html>
