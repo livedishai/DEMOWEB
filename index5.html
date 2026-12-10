@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>25 AR Business Card Templates</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 35%, #24110b, #090606);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-size: 1.5rem; font-weight: 900; color: #f3d479; }
+  .start-overlay p { font-size: 0.86rem; color: #dcb9ae; max-width: 330px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 28px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(232, 108, 69, 0.4);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Top Status HUD */
+  .hud-top {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.82);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #e86c45; box-shadow: 0 0 10px #e86c45;
+  }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 12px #39ff14; }
+
+  /* Scanning Reticle */
+  .scan-guide {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .scan-guide.hidden { opacity: 0; }
+  .scan-box {
+    width: min(74vw, 300px); aspect-ratio: 1.6 / 1;
+    border: 2px dashed rgba(243, 212, 121, 0.8);
+    border-radius: 18px; display: grid; place-items: center;
+    font-size: 0.78rem; font-weight: 700; color: #f3d479;
+    background: rgba(0, 0, 0, 0.12);
+  }
+
+  /* Bottom Switcher Dock */
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: calc(100vw - 20px); max-width: 450px;
+  }
+  .hint-pill {
+    font-size: 0.7rem; font-weight: 600; color: rgba(255,255,255,0.92);
+    background: rgba(0, 0, 0, 0.58); padding: 5px 12px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px);
+    text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dock {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+    padding: 6px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+  .nav-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-weight: 900;
+    cursor: pointer; flex-shrink: 0; display: grid; place-items: center;
+  }
+  .fx-select {
+    flex: 1; min-width: 0; appearance: none; -webkit-appearance: none;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.78rem; font-weight: 800;
+    padding: 9px 14px; border-radius: 99px; border: 0; cursor: pointer; outline: none;
+    text-overflow: ellipsis;
+  }
+  .action-btn {
+    padding: 9px 13px; border-radius: 99px; border: 1px solid rgba(243,212,121,0.45);
+    background: rgba(212, 175, 55, 0.22); color: #f3d479;
+    font: inherit; font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+    cursor: pointer; flex-shrink: 0;
+  }
+</style>
+
+<script>
+  /* ================= EDIT YOUR BUSINESS CARD DETAILS ONCE ================= */
+  window.CARD_PROFILE = {
+    name: "NISHANTH M",
+    initials: "NM",
+    role: "FOUNDER · WEBAR & AI ARCHITECT",
+    brand: "ECHOCARD-AI",
+    tagline: "INTERACTIVE 3D STOREFRONTS",
+    phone: "+91 98765 43210",
+    email: "hello@echocard.ai",
+    website: "echocard.ai",
+    city: "BENGALURU, INDIA"
+  };
+
+  /* ================= CANVAS TEXTURE BUILDERS ================= */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function makeCardCanvas(opts = {}) {
+    const P = window.CARD_PROFILE;
+    const w = opts.w || 640, h = opts.h || 400;
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const x = c.getContext("2d");
+
+    roundRect(x, 0, w, h, opts.radius || 28);
+    x.clip();
+
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, opts.bg1 || "#15161c");
+    g.addColorStop(1, opts.bg2 || "#0a0b0e");
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+
+    if (opts.grid) {
+      x.strokeStyle = "rgba(0,240,255,0.12)"; x.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 32) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, h); x.stroke(); }
+      for (let gy = 0; gy < h; gy += 32) { x.beginPath(); x.moveTo(0, gy); x.lineTo(w, gy); x.stroke(); }
+    }
+
+    const accent = opts.accent || "#d4af37";
+    const text = opts.text || "#ffffff";
+    const muted = opts.muted || "rgba(255,255,255,0.72)";
+
+    // Border
+    x.strokeStyle = accent; x.lineWidth = opts.border || 6;
+    roundRect(x, 6, w - 12, h - 12, (opts.radius || 28) - 4);
+    x.stroke();
+
+    // Top Brand Pill
+    x.fillStyle = accent;
+    x.font = `800 ${Math.round(h * 0.055)}px Inter, sans-serif`;
+    x.textAlign = "left"; x.textBaseline = "top";
+    x.fillText(opts.topLeft || P.brand, 36, 30);
+
+    // Initials Badge
+    x.fillStyle = accent;
+    roundRect(x, w - 100, 24, 68, 68, 16); x.fill();
+    x.fillStyle = opts.badgeInk || "#0f1014";
+    x.font = "900 28px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(P.initials, w - 66, 58);
+
+    // Center Name & Role
+    const fontFam = opts.serif ? "Playfair Display, Georgia, serif" : (opts.mono ? "JetBrains Mono, monospace" : "Inter, sans-serif");
+    x.fillStyle = text;
+    x.font = `900 ${Math.round(h * 0.13)}px ${fontFam}`;
+    x.textAlign = opts.align || "left";
+    const cx = opts.align === "center" ? w / 2 : 36;
+    x.fillText(opts.title || P.name, cx, h * 0.45);
+
+    x.fillStyle = accent;
+    x.font = `700 ${Math.round(h * 0.052)}px Inter, sans-serif`;
+    x.fillText(opts.sub || P.role, cx, h * 0.58);
+
+    // Footer Contact Strip
+    x.fillStyle = muted;
+    x.font = `600 ${Math.round(h * 0.048)}px JetBrains Mono, monospace`;
+    x.fillText(opts.line1 || `${P.phone}  ·  ${P.website}`, cx, h * 0.78);
+    x.fillText(opts.line2 || `${P.email}  ·  ${P.city}`, cx, h * 0.87);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeBadgeTex(label, sub, bg = "#181920", accent = "#f3d479") {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 180;
+    const x = c.getContext("2d");
+    roundRect(x, 0, 256, 180, 24); x.clip();
+    x.fillStyle = bg; x.fillRect(0, 0, 256, 180);
+    x.strokeStyle = accent; x.lineWidth = 6; roundRect(x, 4, 248, 172, 20); x.stroke();
+    x.fillStyle = accent; x.font = "900 32px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(label, 128, 72);
+    x.fillStyle = "#fff"; x.font = "700 20px JetBrains Mono, monospace";
+    x.fillText(sub, 128, 122);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function disposeGroup(group) {
+    while (group.children.length) {
+      const obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material) {
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+  }
+
+  /* ================= 25 AR BUSINESS CARD TEMPLATES ================= */
+  window.AR_CARD_TEMPLATES = [
+    /* 01. Pendulum Reveal Business Card */
+    {
+      name: "01. Pendulum Reveal Card",
+      hint: "Swinging badge wipes between brand pitch & your contact card",
+      build(g) {
+        const cv = document.createElement("canvas"); cv.width = 768; cv.height = 480;
+        const ctx = cv.getContext("2d");
+        const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.656), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+        mesh.position.z = 0.03; g.add(mesh);
+        return { ctx, tex, speed: 1.5 };
+      },
+      update(t, dt, s) {
+        const P = window.CARD_PROFILE, ctx = s.ctx, W = 768, H = 480;
+        const ang = Math.sin(t * s.speed) * 0.36;
+        const px = W * 0.5, py = -H * 0.8, len = -py + H * 0.74;
+        const xT = px - py * Math.tan(ang), xB = px + (H - py) * Math.tan(ang);
+        ctx.clearRect(0, 0, W, H);
+        ctx.save(); roundRect(ctx, 0, 0, W, H, 28); ctx.clip();
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#e86c45"); bg.addColorStop(1, "#c94922");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        // Right: Dark Pitch
+        ctx.save(); ctx.beginPath(); ctx.moveTo(xT, 0); ctx.lineTo(W+150, 0); ctx.lineTo(W+150, H); ctx.lineTo(xB, H); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = "#171211"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "900 62px Inter,sans-serif";
+        ctx.fillText("NEED", W/2, 130); ctx.fillText("NEXT-GEN", W/2, 200); ctx.fillText("WEBAR?", W/2, 270);
+        ctx.font = "700 20px Inter,sans-serif"; ctx.fillText(P.brand + " · " + P.city, W/2, 420);
+        ctx.restore();
+
+        // Left: White Contact Card
+        ctx.save(); ctx.beginPath(); ctx.moveTo(-150, 0); ctx.lineTo(xT, 0); ctx.lineTo(xB, H); ctx.lineTo(-150, H); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = "#fff8f5"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "900 66px Inter,sans-serif"; ctx.fillText(P.name, W/2, 185);
+        ctx.font = "700 22px Inter,sans-serif"; ctx.fillText(P.role, W/2, 250);
+        ctx.font = "700 22px JetBrains Mono,monospace"; ctx.fillText(P.phone + "  ·  " + P.website, W/2, 315);
+        ctx.restore();
+
+        // String + Badge
+        const bx = px + len * Math.sin(ang), by = py + len * Math.cos(ang);
+        ctx.beginPath(); ctx.moveTo(xT, 0); ctx.lineTo(bx, by); ctx.strokeStyle = "#171211"; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(-ang);
+        ctx.fillStyle = "#171211"; roundRect(ctx, -38, -38, 76, 76, 18); ctx.fill();
+        ctx.fillStyle = "#e86c45"; ctx.font = "900 28px Inter,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(P.initials, 0, 2); ctx.restore();
+        ctx.restore();
+        s.tex.needsUpdate = true;
+      },
+      onTap(s) { s.speed = s.speed === 1.5 ? 0 : 1.5; }
+    },
+
+    /* 02. Obsidian & Gold Luxury Card */
+    {
+      name: "02. Obsidian & Gold Luxury",
+      hint: "Floating obsidian slab with 3D metallic gold bezel & floating sparks",
+      build(g) {
+        const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.66, 0.04), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.18 }));
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.61), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#14151a", bg2: "#08090c", accent: "#d4af37", serif: true }) }));
+        face.position.z = 0.024;
+        const card = new THREE.Group(); card.position.z = 0.14; card.add(bezel, face);
+        const sparks = Array.from({ length: 16 }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.016), new THREE.MeshBasicMaterial({ color: 0xf3d479 }));
+          g.add(m); return { m, a: i * 0.4, r: 0.45 + (i % 3) * 0.08 };
+        });
+        g.add(card);
+        return { card, sparks };
+      },
+      update(t, dt, s) {
+        s.card.position.z = 0.14 + Math.sin(t * 2.2) * 0.03;
+        s.card.rotation.y = Math.sin(t * 1.1) * 0.12;
+        s.sparks.forEach((sp, i) => {
+          sp.m.position.set(Math.cos(t + sp.a) * sp.r, Math.sin(t * 0.9 + sp.a) * 0.34, 0.06 + Math.sin(t * 2 + i) * 0.12);
+        });
+      }
+    },
+
+    /* 03. Exploded Glass Stack */
+    {
+      name: "03. Exploded Glass Stack",
+      hint: "Tap Action to expand or collapse 4 floating translucent info layers",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const specs = [
+          { title: P.brand, sub: P.tagline, line1: "SCAN & EXPLORE", line2: P.city, bg1: "#1d1414", bg2: "#0d0909", accent: "#e86c45" },
+          { title: P.name, sub: P.role, line1: P.phone, line2: P.email, bg1: "#141824", bg2: "#0a0c14", accent: "#f3d479" },
+          { title: "SERVICES", sub: "WEBAR · 3D CATALOGS · AI", line1: "STOREFRONT SUITES", line2: "CUSTOM EXPERIENCES", bg1: "#12211c", bg2: "#08120e", accent: "#4ecdc4" },
+          { title: "CONNECT", sub: P.website, line1: "WHATSAPP READY", line2: "TAP TO BOOK DEMO", bg1: "#211424", bg2: "#100912", accent: "#ff75c3" }
+        ];
+        const panes = specs.map((sp, i) => {
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.02 - i * 0.06, 0.62 - i * 0.035),
+            new THREE.MeshBasicMaterial({ map: makeCardCanvas(sp), transparent: true, opacity: 0.88 })
+          );
+          g.add(m); return m;
+        });
+        return { panes, open: true };
+      },
+      update(t, dt, s) {
+        s.panes.forEach((p, i) => {
+          const tz = s.open ? 0.04 + i * 0.13 : 0.02 + i * 0.012;
+          p.position.z += (tz - p.position.z) * 0.1;
+          p.position.y = Math.sin(t * 2 + i * 0.6) * 0.012;
+        });
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 04. Pull-Out Action Drawers */
+    {
+      name: "04. Pull-Out Action Drawers",
+      hint: "Tap Action to slide out Call, WhatsApp, Web & Map panels",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const main = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.56), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#18151a", bg2: "#0c0a0d", accent: "#f3d479" }) }));
+        main.position.z = 0.09;
+        const left = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.28), new THREE.MeshBasicMaterial({ map: makeBadgeTex("CALL", P.phone.slice(-10), "#0f2419", "#39ff14") }));
+        const right = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.28), new THREE.MeshBasicMaterial({ map: makeBadgeTex("WEB", P.website, "#24140f", "#e86c45") }));
+        const bot = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.2), new THREE.MeshBasicMaterial({ map: makeBadgeTex("WHATSAPP", "TAP TO CHAT DIRECT", "#0e2618", "#25d366") }));
+        left.position.z = right.position.z = bot.position.z = 0.04;
+        g.add(main, left, right, bot);
+        return { left, right, bot, open: true };
+      },
+      update(t, dt, s) {
+        const o = s.open ? 1 : 0;
+        s.left.position.x += ((-0.68 * o) - s.left.position.x) * 0.1;
+        s.right.position.x += ((0.68 * o) - s.right.position.x) * 0.1;
+        s.bot.position.y += ((-0.42 * o) - s.bot.position.y) * 0.1;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 05. 3D Flip-Card (Front & Back) */
+    {
+      name: "05. 3D Flip-Card (Front/Back)",
+      hint: "Tap Action to flip 180° between Front Brand & Back Contact",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const holder = new THREE.Group(); holder.position.z = 0.18;
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ align: "center", title: P.brand, sub: P.tagline, line1: "TAP ACTION TO FLIP", line2: P.name, bg1: "#26120c", bg2: "#110705", accent: "#f3d479" }) }));
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ title: P.name, sub: P.role, line1: P.phone, line2: P.email + " · " + P.website, bg1: "#11131a", bg2: "#07080c", accent: "#4ecdc4" }) }));
+        back.rotation.y = Math.PI; back.position.z = -0.01;
+        holder.add(front, back); g.add(holder);
+        return { holder, flipped: false };
+      },
+      update(t, dt, s) {
+        const target = s.flipped ? Math.PI : 0;
+        s.holder.rotation.y += (target - s.holder.rotation.y) * 0.1;
+        s.holder.position.z = 0.18 + Math.sin(t * 2.2) * 0.025;
+      },
+      onTap(s) { s.flipped = !s.flipped; }
+    },
+
+    /* 06. Holographic Diorama Card */
+    {
+      name: "06. Holographic Diorama Card",
+      hint: "Tilt phone to look inside the recessed 3D vault behind your card",
+      build(g) {
+        const room = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.64, 0.6), new THREE.MeshStandardMaterial({ color: 0x120f24, side: THREE.BackSide }));
+        room.position.z = -0.3;
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.62, 0.58, 6, 4, 4), new THREE.MeshBasicMaterial({ color: 0xd4af37, wireframe: true, transparent: true, opacity: 0.3 }));
+        wire.position.z = -0.3;
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.5), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#1b1429", bg2: "#0b0812", accent: "#f3d479" }) }));
+        card.position.z = -0.14;
+        g.add(room, wire, card);
+        return { card };
+      },
+      update(t, dt, s) { s.card.position.y = Math.sin(t * 2) * 0.03; s.card.rotation.y = Math.sin(t * 1.2) * 0.1; }
+    },
+
+    /* 07. Orbiting Social Satellites */
+    {
+      name: "07. Orbiting Social Satellites",
+      hint: "4 contact cubes orbit your floating executive profile card",
+      build(g) {
+        const main = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.52), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ accent: "#e86c45" }) }));
+        main.position.z = 0.16;
+        const orbit = new THREE.Group(); orbit.position.z = 0.18;
+        const tags = [["CALL", "#39ff14"], ["WA", "#25d366"], ["WEB", "#00f0ff"], ["MAIL", "#f3d479"]];
+        tags.forEach(([lb, col], i) => {
+          const a = (i / 4) * Math.PI * 2;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.04), new THREE.MeshBasicMaterial({ map: makeBadgeTex(lb, "TAP", "#111217", col) }));
+          m.position.set(Math.cos(a) * 0.58, Math.sin(a) * 0.36, 0.06);
+          orbit.add(m);
+        });
+        g.add(main, orbit);
+        return { orbit, speed: 0.9 };
+      },
+      update(t, dt, s) { s.orbit.rotation.z += dt * s.speed; s.speed += (0.9 - s.speed) * 0.04; },
+      onTap(s) { s.speed = 5.0; }
+    },
+
+    /* 08. Minimal Apple Frosted Glass */
+    {
+      name: "08. Minimal Frosted Glass",
+      hint: "Clean white & silver frosted card with subtle 3D depth",
+      build(g) {
+        const glass = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.04, 0.64),
+          new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#f8f9fa", bg2: "#e2e6ea", text: "#111215", muted: "#495057", accent: "#111215", badgeInk: "#ffffff", border: 4 }), transparent: true, opacity: 0.94 })
+        );
+        glass.position.z = 0.12;
+        const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+        shadow.position.set(0.02, -0.02, 0.02);
+        g.add(shadow, glass);
+        return { glass };
+      },
+      update(t, dt, s) { s.glass.position.z = 0.12 + Math.sin(t * 2) * 0.02; s.glass.rotation.x = Math.sin(t * 1.3) * 0.06; }
+    },
+
+    /* 09. Cyber Neon Terminal Card */
+    {
+      name: "09. Cyber Neon Terminal",
+      hint: "Glowing cyan grid card with animated neon scanline",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#070b14", bg2: "#03050a", accent: "#00f0ff", mono: true, grid: true }) }));
+        card.position.z = 0.08;
+        const scan = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.022), new THREE.MeshBasicMaterial({ color: 0xff2a85, transparent: true, opacity: 0.85 }));
+        scan.position.z = 0.11;
+        g.add(card, scan);
+        return { scan };
+      },
+      update(t, dt, s) { s.scan.position.y = Math.sin(t * 2.6) * 0.28; }
+    },
+
+    /* 10. Split-Flap Executive Board */
+    {
+      name: "10. Split-Flap Executive Board",
+      hint: "Tap Action to mechanically flip through Role, Brand & Contact",
+      build(g) {
+        const cv = document.createElement("canvas"); cv.width = 640; cv.height = 400;
+        const ctx = cv.getContext("2d");
+        const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: tex }));
+        mesh.position.z = 0.08; g.add(mesh);
+        const P = window.CARD_PROFILE;
+        const slides = [P.name, P.brand, P.phone, P.website];
+        return { ctx, tex, slides, idx: 0, timer: 0, scramble: 0 };
+      },
+      update(t, dt, s) {
+        const ctx = s.ctx, target = s.slides[s.idx % s.slides.length];
+        s.timer += dt;
+        if (s.timer > 3.2) { s.timer = 0; s.idx++; s.scramble = 0.45; }
+        if (s.scramble > 0) s.scramble -= dt;
+        ctx.fillStyle = "#111216"; ctx.fillRect(0, 0, 640, 400);
+        ctx.strokeStyle = "#f3d479"; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 624, 384);
+        ctx.fillStyle = "#f3d479"; ctx.font = "700 20px JetBrains Mono,monospace"; ctx.textAlign = "center";
+        ctx.fillText("EXECUTIVE DEPARTURE BOARD", 320, 75);
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        const disp = s.scramble > 0 ? [...target].map(c => c === " " ? " " : chars[Math.floor(Math.random()*chars.length)]).join("") : target;
+        ctx.fillStyle = "#1d1f26"; roundRect(ctx, 40, 140, 560, 120, 16); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "900 46px JetBrains Mono,monospace"; ctx.textBaseline = "middle";
+        ctx.fillText(disp, 320, 200);
+        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(40, 198, 560, 4);
+        ctx.fillStyle = "#dcb9ae"; ctx.font = "600 20px Inter,sans-serif";
+        ctx.fillText(window.CARD_PROFILE.role, 320, 325);
+        s.tex.needsUpdate = true;
+      },
+      onTap(s) { s.idx++; s.timer = 0; s.scramble = 0.45; }
+    },
+
+    /* 11. 3D Pop-Up Tri-Fold Stand */
+    {
+      name: "11. 3D Tri-Fold Stand",
+      hint: "Tap Action to fold & unfold the 3-panel tabletop brochure card",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const center = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ title: P.name, sub: P.brand, align: "center", accent: "#f3d479" }), side: THREE.DoubleSide }));
+        center.position.z = 0.1;
+        const lPivot = new THREE.Group(); lPivot.position.set(-0.28, 0, 0.1);
+        const lWing = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.56), new THREE.MeshBasicMaterial({ map: makeBadgeTex("ABOUT", P.city, "#1c1210", "#e86c45"), side: THREE.DoubleSide }));
+        lWing.position.x = -0.19; lPivot.add(lWing);
+
+        const rPivot = new THREE.Group(); rPivot.position.set(0.28, 0, 0.1);
+        const rWing = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.56), new THREE.MeshBasicMaterial({ map: makeBadgeTex("CONTACT", P.website, "#101c1c", "#4ecdc4"), side: THREE.DoubleSide }));
+        rWing.position.x = 0.19; rPivot.add(rWing);
+        g.add(center, lPivot, rPivot);
+        return { lPivot, rPivot, open: true };
+      },
+      update(t, dt, s) {
+        const a = s.open ? 0.55 : 1.5;
+        s.lPivot.rotation.y += (a - s.lPivot.rotation.y) * 0.1;
+        s.rPivot.rotation.y += (-a - s.rPivot.rotation.y) * 0.1;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 12. Floating 3D Folio Book */
+    {
+      name: "12. Floating 3D Folio Book",
+      hint: "Tap Action to turn the front cover open to your contact details",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.62), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ title: P.phone, sub: P.email, line1: P.website, line2: P.city, bg1: "#14161f", bg2: "#0a0c12", accent: "#4ecdc4" }) }));
+        base.position.set(0.26, 0, 0.08);
+        const pivot = new THREE.Group(); pivot.position.set(0, 0, 0.1);
+        const cover = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.62), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ align: "center", title: P.brand, sub: P.name, bg1: "#2b120e", bg2: "#140806", accent: "#f3d479" }), side: THREE.DoubleSide }));
+        cover.position.x = 0.26; pivot.add(cover);
+        g.add(base, pivot);
+        return { pivot, open: true };
+      },
+      update(t, dt, s) {
+        const target = s.open ? -2.75 : -0.12;
+        s.pivot.rotation.y += (target - s.pivot.rotation.y) * 0.09;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 13. Lenticular Dual-Angle Card */
+    {
+      name: "13. Lenticular Dual-Angle",
+      hint: "Smoothly shifts between Brand Pitch & Direct Contact angles",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const holder = new THREE.Group(); holder.position.z = 0.14;
+        const a = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ title: P.name, sub: P.role, bg1: "#1c120d", bg2: "#0d0806", accent: "#f3d479" }), side: THREE.DoubleSide }));
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ title: P.brand, sub: P.tagline, bg1: "#0e1d26", bg2: "#060e14", accent: "#00f0ff" }), side: THREE.DoubleSide }));
+        b.rotation.y = Math.PI; b.position.z = -0.01;
+        holder.add(a, b); g.add(holder);
+        return { holder };
+      },
+      update(t, dt, s) { s.holder.rotation.y = Math.sin(t * 1.1) * Math.PI * 0.55; }
+    },
+
+    /* 14. Liquid Gold Foil Backing */
+    {
+      name: "14. Liquid Gold Foil Card",
+      hint: "Shimmering liquid gold waves ripple behind your floating card",
+      build(g) {
+        const geo = new THREE.PlaneGeometry(1.12, 0.72, 22, 14);
+        const wave = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.92, roughness: 0.18, flatShading: true }));
+        wave.position.z = 0.04;
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.54), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#141110", bg2: "#090707", accent: "#f3d479", serif: true }) }));
+        card.position.z = 0.18;
+        g.add(wave, card);
+        return { geo, card };
+      },
+      update(t, dt, s) {
+        const pos = s.geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          pos.setZ(i, Math.sin(pos.getX(i) * 7 + t * 3) * 0.035 + Math.cos(pos.getY(i) * 7 + t * 2.4) * 0.035);
+        }
+        pos.needsUpdate = true;
+        s.card.position.z = 0.18 + Math.sin(t * 2) * 0.018;
+      }
+    },
+
+    /* 15. Levitating Monogram Pedestal */
+    {
+      name: "15. Levitating Monogram Card",
+      hint: "Rotating 3D crystal hovers above your holographic contact strip",
+      build(g) {
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.012, 12, 48), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+        r1.position.set(0, 0.12, 0.04);
+        const gem = new THREE.Mesh(new THREE.TorusKnotGeometry(0.11, 0.032, 64, 10), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.9, roughness: 0.15 }));
+        gem.position.set(0, 0.12, 0.28);
+        const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.26), new THREE.MeshBasicMaterial({ map: makeBadgeTex(window.CARD_PROFILE.name, window.CARD_PROFILE.phone + " · " + window.CARD_PROFILE.website, "#111217", "#f3d479") }));
+        strip.position.set(0, -0.24, 0.1);
+        g.add(r1, gem, strip);
+        return { gem };
+      },
+      update(t, dt, s) { s.gem.rotation.y = t * 1.4; s.gem.rotation.x = t * 0.7; s.gem.position.z = 0.28 + Math.sin(t * 3) * 0.04; }
+    },
+
+    /* 16. Architectural Blueprint Card */
+    {
+      name: "16. Architectural Blueprint",
+      hint: "Technical blueprint card with 3D corner framing brackets",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.64), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#0a1e38", bg2: "#051020", accent: "#66d9ff", mono: true, grid: true }) }));
+        card.position.z = 0.08;
+        const cage = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.68, 0.14), new THREE.MeshBasicMaterial({ color: 0x66d9ff, wireframe: true, transparent: true, opacity: 0.45 }));
+        cage.position.z = 0.08;
+        g.add(card, cage);
+        return { cage };
+      },
+      update(t, dt, s) { s.cage.position.z = 0.08 + Math.sin(t * 2) * 0.025; }
+    },
+
+    /* 17. Vertical Portrait Bio Card */
+    {
+      name: "17. Vertical Portrait Card",
+      hint: "Sleek smartphone-ratio bio card with floating CTA pill",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.88), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ w: 420, h: 640, align: "center", bg1: "#1a1118", bg2: "#0b070a", accent: "#ff75c3" }) }));
+        card.position.set(0, 0.08, 0.12);
+        const cta = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.14), new THREE.MeshBasicMaterial({ map: makeBadgeTex("BOOK DEMO", window.CARD_PROFILE.website, "#ff75c3", "#110d0c") }));
+        cta.position.set(0, -0.44, 0.18);
+        g.add(card, cta);
+        return { card, cta };
+      },
+      update(t, dt, s) { s.card.rotation.y = Math.sin(t * 1.1) * 0.14; s.cta.position.z = 0.18 + Math.sin(t * 3) * 0.02; }
+    },
+
+    /* 18. 3D Ribbon Unbox Card */
+    {
+      name: "18. 3D Ribbon Unbox Card",
+      hint: "Tap Action to unwrap the gold ribbon & lift your VIP card",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#240a0a", bg2: "#100404", accent: "#f3d479", serif: true }) }));
+        card.position.z = 0.04;
+        const rH = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.09, 0.04), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 }));
+        const rV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.66, 0.04), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 }));
+        const ribbon = new THREE.Group(); ribbon.position.z = 0.08; ribbon.add(rH, rV);
+        g.add(card, ribbon);
+        return { card, ribbon, unwrapped: false };
+      },
+      update(t, dt, s) {
+        const u = s.unwrapped ? 1 : 0;
+        s.ribbon.scale.setScalar(1 + u * 0.5);
+        s.ribbon.position.z += ((0.08 + u * 0.4) - s.ribbon.position.z) * 0.1;
+        s.ribbon.visible = s.ribbon.position.z < 0.36;
+        s.card.position.z += ((0.04 + u * 0.2) - s.card.position.z) * 0.1;
+      },
+      onTap(s) { s.unwrapped = !s.unwrapped; }
+    },
+
+    /* 19. Creator Music Equalizer Card */
+    {
+      name: "19. Creator Equalizer Card",
+      hint: "Your profile card framed by 18 pulsing 3D audio bars",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.56), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#141022", bg2: "#08060f", accent: "#a29bfe" }) }));
+        card.position.z = 0.12;
+        const bars = [];
+        for (let i = 0; i < 18; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.14), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xa29bfe : 0x00f0ff }));
+          b.position.set(-0.46 + i * 0.054, -0.35, 0.08);
+          g.add(b); bars.push(b);
+        }
+        g.add(card);
+        return { bars };
+      },
+      update(t, dt, s) {
+        s.bars.forEach((b, i) => {
+          const h = 0.35 + Math.abs(Math.sin(t * 5.2 + i * 0.45)) * 2.2;
+          b.scale.z = h; b.position.z = h * 0.08;
+        });
+      }
+    },
+
+    /* 20. Paper Tear Reveal Card */
+    {
+      name: "20. Paper Tear Reveal Card",
+      hint: "Tap Action to split the cover doors & reveal your card",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.6), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#16171d", bg2: "#0b0c10", accent: "#f3d479" }) }));
+        card.position.z = 0.05;
+        const lDoor = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.64), new THREE.MeshStandardMaterial({ color: 0xe86c45, side: THREE.DoubleSide }));
+        lDoor.position.set(-0.26, 0, 0.12);
+        const rDoor = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.64), new THREE.MeshStandardMaterial({ color: 0xe86c45, side: THREE.DoubleSide }));
+        rDoor.position.set(0.26, 0, 0.12);
+        g.add(card, lDoor, rDoor);
+        return { lDoor, rDoor, card, open: true };
+      },
+      update(t, dt, s) {
+        const o = s.open ? 1 : 0;
+        s.lDoor.position.x += ((-0.26 - o * 0.34) - s.lDoor.position.x) * 0.09;
+        s.rDoor.position.x += ((0.26 + o * 0.34) - s.rDoor.position.x) * 0.09;
+        s.lDoor.rotation.y += ((-o * 0.8) - s.lDoor.rotation.y) * 0.09;
+        s.rDoor.rotation.y += ((o * 0.8) - s.rDoor.rotation.y) * 0.09;
+        s.card.position.z += ((0.05 + o * 0.18) - s.card.position.z) * 0.09;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 21. Royal Gold Medallion Seal */
+    {
+      name: "21. Royal Gold Medallion",
+      hint: "Spinning 3D gold monogram coin with floating contact banner",
+      build(g) {
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 36), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.92, roughness: 0.18 }));
+        coin.position.set(0, 0.14, 0.24);
+        const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.28), new THREE.MeshBasicMaterial({ map: makeBadgeTex(window.CARD_PROFILE.name, window.CARD_PROFILE.brand + " · " + window.CARD_PROFILE.phone, "#17120e", "#f3d479") }));
+        banner.position.set(0, -0.22, 0.12);
+        g.add(coin, banner);
+        return { coin };
+      },
+      update(t, dt, s) { s.coin.rotation.y = t * 1.8; s.coin.rotation.x = Math.PI / 2 + Math.sin(t) * 0.15; }
+    },
+
+    /* 22. 3D Carousel Portfolio Card */
+    {
+      name: "22. 3D Carousel Portfolio",
+      hint: "Tap Action to spin 4 floating showcase cards around your brand",
+      build(g) {
+        const P = window.CARD_PROFILE;
+        const pivot = new THREE.Group(); pivot.position.z = 0.24;
+        const items = [
+          [P.name, P.role, "#f3d479"],
+          [P.brand, P.tagline, "#e86c45"],
+          ["CALL ME", P.phone, "#39ff14"],
+          ["WEBSITE", P.website, "#00f0ff"]
+        ];
+        items.forEach(([t1, t2, col], i) => {
+          const a = (i / 4) * Math.PI * 2;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.34), new THREE.MeshBasicMaterial({ map: makeBadgeTex(t1, t2, "#13141a", col), side: THREE.DoubleSide }));
+          m.position.set(Math.cos(a) * 0.38, 0, Math.sin(a) * 0.38);
+          m.rotation.y = -a + Math.PI / 2;
+          pivot.add(m);
+        });
+        g.add(pivot);
+        return { pivot, speed: 0.7 };
+      },
+      update(t, dt, s) { s.pivot.rotation.y += dt * s.speed; s.speed += (0.7 - s.speed) * 0.04; },
+      onTap(s) { s.speed = 4.8; }
+    },
+
+    /* 23. X-Ray Wireframe Tech Card */
+    {
+      name: "23. X-Ray Wireframe Tech",
+      hint: "Glowing wireframe shield orbits your dark titanium card",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.58), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#0b0e14", bg2: "#05070a", accent: "#00f0ff", mono: true }) }));
+        card.position.z = 0.14;
+        const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 1), new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.28 }));
+        shell.position.z = 0.14;
+        g.add(card, shell);
+        return { shell };
+      },
+      update(t, dt, s) { s.shell.rotation.y = t * 0.55; s.shell.rotation.x = t * 0.3; }
+    },
+
+    /* 24. Pastel Korean / Gen-Z Pop Card */
+    {
+      name: "24. Pastel Gen-Z Pop Card",
+      hint: "Playful pastel gradient card with bouncy floating 3D badges",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.62), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#ffe3f1", bg2: "#dff4ff", text: "#24192e", muted: "#5b4a6e", accent: "#ff6b9d", badgeInk: "#ffffff" }) }));
+        card.position.z = 0.12;
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), new THREE.MeshStandardMaterial({ color: 0xff6b9d, roughness: 0.3 }));
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), new THREE.MeshStandardMaterial({ color: 0x74b9ff, roughness: 0.3 }));
+        g.add(card, b1, b2);
+        return { card, b1, b2 };
+      },
+      update(t, dt, s) {
+        s.card.rotation.z = Math.sin(t * 2) * 0.04;
+        s.b1.position.set(-0.48, 0.28 + Math.sin(t * 3.5) * 0.05, 0.22);
+        s.b2.position.set(0.48, -0.26 + Math.cos(t * 3.2) * 0.05, 0.22);
+      }
+    },
+
+    /* 25. VIP Celebration Confetti Card */
+    {
+      name: "25. VIP Celebration Card",
+      hint: "Tap Action to fire a fresh burst of 3D gold confetti around your card",
+      build(g) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.62), new THREE.MeshBasicMaterial({ map: makeCardCanvas({ bg1: "#21140d", bg2: "#0d0705", accent: "#f3d479", serif: true }) }));
+        card.position.z = 0.1;
+        const cols = [0xf3d479, 0xe86c45, 0xff6b9d, 0x4ecdc4, 0xffffff];
+        const bits = Array.from({ length: 42 }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.024), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide }));
+          g.add(m); return { m, vx: 0, vy: 0, vz: 0 };
+        });
+        const fire = () => bits.forEach(b => {
+          b.m.position.set(0, 0, 0.12);
+          b.vx = (Math.random() - 0.5) * 1.1; b.vy = (Math.random() - 0.5) * 0.8; b.vz = 0.5 + Math.random() * 1.0;
+        });
+        fire(); g.add(card);
+        return { bits, fire };
+      },
+      update(t, dt, s) {
+        s.bits.forEach(b => {
+          b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
+          b.vz -= 0.85 * dt; b.m.rotation.x += 5 * dt; b.m.rotation.y += 4 * dt;
+          if (b.m.position.z < -0.15) { b.m.position.set(0, 0, 0.12); b.vz = 0.6 + Math.random() * 0.8; }
+        });
+      },
+      onTap(s) { s.fire(); }
+    }
+  ];
+
+  /* ================= A-FRAME STUDIO COMPONENT ================= */
+  window.AR_STUDIO = { visible: false, idx: 0, instance: null };
+
+  AFRAME.registerComponent("ar-card-studio", {
+    init() {
+      this.group = new THREE.Group();
+      this.el.object3D.add(this.group);
+      this.tplState = null;
+      this.t = 0;
+      window.AR_STUDIO.instance = this;
+      this.loadTemplate(0);
+    },
+    loadTemplate(idx) {
+      disposeGroup(this.group);
+      const list = window.AR_CARD_TEMPLATES;
+      window.AR_STUDIO.idx = (idx + list.length) % list.length;
+      this.tplState = list[window.AR_STUDIO.idx].build(this.group);
+      this.t = 0;
+    },
+    triggerAction() {
+      const tpl = window.AR_CARD_TEMPLATES[window.AR_STUDIO.idx];
+      if (tpl.onTap && this.tplState) tpl.onTap(this.tplState);
+    },
+    tick(time, delta) {
+      if (!window.AR_STUDIO.visible || !this.tplState) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      this.t += dt;
+      const tpl = window.AR_CARD_TEMPLATES[window.AR_STUDIO.idx];
+      if (tpl.update) tpl.update(this.t, dt, this.tplState);
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>25 AR Business Card Templates</h2>
+    <p>Tap below to open your camera, scan your <code>targets.mind</code> card, and preview all 25 interactive AR templates live.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Scanning Reticle -->
+  <div class="scan-guide hidden" id="scanGuide">
+    <div class="scan-box">Align business card inside frame</div>
+  </div>
+
+  <!-- Bottom Switcher Dock -->
+  <div class="hud-bottom">
+    <div class="hint-pill" id="hintPill">01. Pendulum Reveal Card</div>
+    <div class="dock">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous Template">←</button>
+      <select class="fx-select" id="fxSelect" aria-label="Select AR Card Template"></select>
+      <button class="action-btn" id="actBtn">Action</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next Template">→</button>
+    </div>
+  </div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="0.95"></a-light>
+    <a-light type="directional" position="1 2 3" intensity="1.3"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity ar-card-studio></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const scanGuide = document.getElementById("scanGuide");
+  const fxSelect = document.getElementById("fxSelect");
+  const hintPill = document.getElementById("hintPill");
+
+  window.AR_CARD_TEMPLATES.forEach((tpl, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = tpl.name;
+    fxSelect.appendChild(opt);
+  });
+
+  function switchTemplate(idx) {
+    const total = window.AR_CARD_TEMPLATES.length;
+    const next = (idx + total) % total;
+    if (window.AR_STUDIO.instance) window.AR_STUDIO.instance.loadTemplate(next);
+    fxSelect.value = next;
+    hintPill.textContent = window.AR_CARD_TEMPLATES[next].hint;
+  }
+
+  fxSelect.addEventListener("change", e => switchTemplate(Number(e.target.value)));
+  document.getElementById("prevBtn").addEventListener("click", () => switchTemplate(window.AR_STUDIO.idx - 1));
+  document.getElementById("nextBtn").addEventListener("click", () => switchTemplate(window.AR_STUDIO.idx + 1));
+  document.getElementById("actBtn").addEventListener("click", () => {
+    if (window.AR_STUDIO.instance) window.AR_STUDIO.instance.triggerAction();
+  });
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found (HTTP " + res.status + ")");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera error: " + (e.message || "Check HTTPS & browser camera permission.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    scanGuide.classList.remove("hidden");
+    statusText.textContent = "Point camera at target card";
+    hintPill.textContent = window.AR_CARD_TEMPLATES[0].hint;
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome or Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.AR_STUDIO.visible = true;
+    statusDot.classList.add("locked");
+    statusText.textContent = "AR Locked · Switch templates below";
+    scanGuide.classList.add("hidden");
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.AR_STUDIO.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at target card";
+    scanGuide.classList.remove("hidden");
+  });
+</script>
+</body>
+</html>
