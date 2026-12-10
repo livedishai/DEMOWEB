@@ -3,298 +3,878 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Pendulum Reveal Hero</title>
+<title>25 Unique Interactive Hero Themes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg-top: #e86c45;
-    --bg-bot: #d95a33;
-    --ink: #171211;
-    --light: #fff6f2;
-  }
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
-    color: var(--ink);
-    height: 100vh;
-    overflow: hidden;
-    user-select: none;
-    -webkit-user-select: none;
+    background: #0d0d10; color: #fff;
+    user-select: none; -webkit-user-select: none;
   }
 
-  .hero {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+  /* ---------- Top Floating Switcher ---------- */
+  .nav-shell {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 999; display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    max-width: calc(100vw - 20px);
+  }
+  .nav-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06); color: #fff; font: inherit; font-weight: 800;
+    cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .nav-btn:hover { background: rgba(212, 175, 55, 0.28); transform: scale(1.06); }
+  .theme-select {
+    appearance: none; -webkit-appearance: none;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.82rem; font-weight: 800;
+    padding: 8px 32px 8px 16px; border-radius: 99px; border: 0; cursor: pointer;
+    outline: none; max-width: 240px; text-overflow: ellipsis;
+    background-image: linear-gradient(135deg, #e86c45, #d4af37);
+  }
+  .theme-count {
+    font-family: "JetBrains Mono", monospace; font-size: 0.72rem; font-weight: 700;
+    color: #f3d479; padding: 0 8px 0 4px; white-space: nowrap;
   }
 
-  /* Top Navigation */
-  nav {
-    position: relative;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 26px 40px;
-    font-size: 0.85rem;
-    font-weight: 600;
+  /* ---------- Stage & Hint ---------- */
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
   }
-  .brand { display: flex; align-items: center; gap: 8px; }
-  .brand-dot {
-    width: 10px; height: 10px; border-radius: 3px;
-    border: 2.5px solid var(--ink); background: var(--light);
-  }
-  .nav-links { display: flex; gap: 24px; opacity: 0.85; }
-  .nav-links a { color: inherit; text-decoration: none; }
-  .cta {
-    background: var(--ink); color: var(--light);
-    padding: 9px 18px; border-radius: 99px;
-    text-decoration: none; font-size: 0.8rem;
+  .hint-bar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 999; padding: 7px 16px; border-radius: 99px;
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.03em;
+    background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(10px); pointer-events: none; white-space: nowrap;
+    max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
   }
 
-  /* Stacked Headline Layers */
-  .layer {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    text-align: center;
-    padding: 24px;
-    pointer-events: none;
-    will-change: clip-path;
+  /* ---------- Shared Utility Styles for Themes ---------- */
+  .full { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  .center { display: grid; place-items: center; text-align: center; padding: 24px; }
+  .hero-h1 {
+    font-size: clamp(2.4rem, 7vw, 5.6rem); font-weight: 900;
+    line-height: 0.96; letter-spacing: -0.04em; text-transform: uppercase;
   }
+  .serif { font-family: "Playfair Display", Georgia, serif; text-transform: none; letter-spacing: -0.02em; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .action-btn {
+    margin-top: 22px; padding: 11px 24px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37); color: #110d0c;
+    font: inherit; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.05em;
+    text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(232, 108, 69, 0.35);
+    transition: transform 0.2s ease;
+  }
+  .action-btn:hover { transform: translateY(-2px); }
 
-  .headline-dark {
-    font-size: clamp(2.6rem, 7.2vw, 6rem);
-    font-weight: 900;
-    line-height: 0.94;
-    letter-spacing: -0.04em;
-    color: var(--ink);
-    text-transform: uppercase;
+  /* Theme-specific animations */
+  @keyframes glitchShake {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(-3px, 2px); }
+    40% { transform: translate(3px, -2px); }
+    60% { transform: translate(-2px, -1px); }
+    80% { transform: translate(2px, 2px); }
   }
-
-  .headline-light {
-    font-size: clamp(2.8rem, 7.6vw, 6.2rem);
-    font-weight: 900;
-    line-height: 1;
-    letter-spacing: -0.045em;
-    color: var(--light);
-    text-transform: uppercase;
-  }
-
-  /* Footer caption */
-  .meta {
-    position: absolute;
-    bottom: 28px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 10;
-    text-align: center;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    line-height: 1.6;
-    opacity: 0.85;
-  }
-  .meta span {
-    display: block;
-    margin-top: 4px;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-weight: 600;
-    opacity: 0.75;
-  }
-
-  /* Pendulum String (SVG) + Draggable Badge */
-  .string-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 8;
-    pointer-events: none;
-  }
-
-  .badge {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 9;
-    width: 78px;
-    height: 78px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #271e1c, #110d0c);
-    color: #e9744d;
-    display: grid;
-    place-items: center;
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    box-shadow:
-      0 22px 38px rgba(0, 0, 0, 0.35),
-      inset 0 1px 1px rgba(255, 255, 255, 0.16);
-    cursor: grab;
-    touch-action: none;
-    will-change: transform;
-  }
-  .badge::before {
-    content: "";
-    position: absolute;
-    top: -6px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 2px solid #171211;
-    background: #332724;
-  }
-  .badge:active { cursor: grabbing; }
-
-  @media (max-width: 700px) {
-    nav { padding: 20px; }
-    .nav-links { display: none; }
-    .badge { width: 64px; height: 64px; font-size: 1.15rem; border-radius: 15px; }
-  }
+  .glitch-on { animation: glitchShake 0.16s infinite; text-shadow: -4px 0 #ff2a5f, 4px 0 #00f0ff; }
 </style>
 </head>
 <body>
-  <section class="hero" id="hero">
-    <nav>
-      <div class="brand"><span class="brand-dot"></span> Daniel Marlowe</div>
-      <div class="nav-links">
-        <a href="#">About</a>
-        <a href="#">Experience</a>
-        <a href="#">Projects</a>
-        <a href="#">Skills</a>
-      </div>
-      <a href="#" class="cta">Let's talk</a>
-    </nav>
 
-    <!-- Right side of string (Dark Text) -->
-    <div class="layer" id="layerDark">
-      <div class="headline-dark">
-        NEED<br>PRODUCT-<br>LED<br>GROWTH?
-      </div>
-    </div>
+  <!-- Floating Theme Switcher -->
+  <nav class="nav-shell" aria-label="Theme Navigation">
+    <button class="nav-btn" id="prevBtn" title="Previous Theme (Left Arrow)">←</button>
+    <select class="theme-select" id="themeSelect" aria-label="Select Theme"></select>
+    <span class="theme-count" id="themeCount">01 / 25</span>
+    <button class="nav-btn" id="nextBtn" title="Next Theme (Right Arrow)">→</button>
+  </nav>
 
-    <!-- Left side of string (White Text) -->
-    <div class="layer" id="layerLight">
-      <div class="headline-light">ASK DANIEL.</div>
-    </div>
+  <!-- Active Theme Stage -->
+  <main id="stage"></main>
 
-    <!-- Pendulum String -->
-    <svg class="string-svg">
-      <line id="stringLine" stroke="#171211" stroke-width="2" />
-    </svg>
-
-    <!-- Hanging Badge (Drag or let swing) -->
-    <div class="badge" id="badge" title="Drag to swing">DM</div>
-
-    <div class="meta">
-      Chief Marketing Officer · B2B<br>
-      SaaS Growth &amp; Brand Leader
-      <span>danielmarlowe.example.com</span>
-    </div>
-  </section>
+  <!-- Bottom Interactive Hint -->
+  <div class="hint-bar" id="hintBar"></div>
 
 <script>
-  const hero = document.getElementById("hero");
-  const layerDark = document.getElementById("layerDark");
-  const layerLight = document.getElementById("layerLight");
-  const stringLine = document.getElementById("stringLine");
-  const badge = document.getElementById("badge");
+const stage = document.getElementById("stage");
+const selectEl = document.getElementById("themeSelect");
+const countEl = document.getElementById("themeCount");
+const hintEl = document.getElementById("hintBar");
 
-  let W = 0, H = 0;
-  let pivotX = 0, pivotY = 0, ropeLen = 0;
+let currentIdx = 0;
+let cleanupFn = null;
 
-  // Pendulum state
-  let dragging = false;
-  let angle = -0.36;         // radians
-  let angularVel = 0;
-  let autoTime = 0;
-  let lastTs = performance.now();
-
-  function resize() {
-    W = hero.clientWidth;
-    H = hero.clientHeight;
-    pivotX = W * 0.5;
-    pivotY = -H * 0.85;       // Elevated pivot above viewport
-    ropeLen = -pivotY + H * 0.68;
-  }
-  resize();
-  window.addEventListener("resize", resize);
-
-  function renderFrame() {
-    const tanA = Math.tan(angle);
-    const xTop = pivotX + (0 - pivotY) * tanA;
-    const xBot = pivotX + (H - pivotY) * tanA;
-
-    const bobX = pivotX + ropeLen * Math.sin(angle);
-    const bobY = pivotY + ropeLen * Math.cos(angle);
-
-    // Update string SVG line
-    stringLine.setAttribute("x1", xTop.toFixed(1));
-    stringLine.setAttribute("y1", "0");
-    stringLine.setAttribute("x2", bobX.toFixed(1));
-    stringLine.setAttribute("y2", bobY.toFixed(1));
-
-    // Position & rotate badge along pendulum angle
-    const deg = (-angle * 180) / Math.PI;
-    badge.style.transform =
-      `translate3d(${(bobX - badge.offsetWidth / 2).toFixed(1)}px, ${(bobY - badge.offsetHeight / 2).toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg)`;
-
-    // Clip-path wipe synced to the exact string line
-    layerLight.style.clipPath =
-      `polygon(-200% 0%, ${xTop.toFixed(1)}px 0px, ${xBot.toFixed(1)}px ${H}px, -200% 100%)`;
-    layerDark.style.clipPath =
-      `polygon(${xTop.toFixed(1)}px 0px, 300% 0%, 300% 100%, ${xBot.toFixed(1)}px ${H}px)`;
-  }
-
-  function tick(ts) {
-    const dt = Math.min((ts - lastTs) / 1000, 0.05);
-    lastTs = ts;
-
-    if (!dragging) {
-      // Smooth continuous pendulum swing
-      autoTime += dt * 1.45;
-      const maxAngle = Math.min(0.42, Math.atan((W * 0.44) / (H - pivotY)));
-      const targetAngle = Math.sin(autoTime) * maxAngle;
-      angle += (targetAngle - angle) * Math.min(1, dt * 8);
+/* =====================================================================
+   25 UNIQUE INTERACTIVE HERO THEMES
+   ===================================================================== */
+const THEMES = [
+  /* ---------- THEME 1: PENDULUM REVEAL ---------- */
+  {
+    name: "Theme 1: Pendulum Reveal",
+    hint: "Auto-swinging pendulum wipe — Grab & drag the DM badge",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full" style="background:linear-gradient(180deg,#e86c45,#d95a33)">
+          <div class="full center" id="t1D"><div class="hero-h1" style="color:#171211">NEED<br>PRODUCT-<br>LED<br>GROWTH?</div></div>
+          <div class="full center" id="t1L"><div class="hero-h1" style="color:#fff6f2">ASK DANIEL.</div></div>
+          <svg class="full" style="pointer-events:none;z-index:5"><line id="t1S" stroke="#171211" stroke-width="2"/></svg>
+          <div id="t1B" style="position:absolute;top:0;left:0;z-index:6;width:74px;height:74px;border-radius:18px;background:linear-gradient(145deg,#271e1c,#110d0c);color:#e9744d;display:grid;place-items:center;font-weight:900;font-size:1.3rem;box-shadow:0 20px 35px rgba(0,0,0,.35);cursor:grab;touch-action:none">DM</div>
+        </div>`;
+      const d = el.querySelector("#t1D"), l = el.querySelector("#t1L"), s = el.querySelector("#t1S"), b = el.querySelector("#t1B");
+      let W = innerWidth, H = innerHeight, px = W/2, py = -H*0.85, len = -py + H*0.68;
+      let drag = false, angle = -0.35, t = 0, last = performance.now(), raf = 0;
+      const rs = () => { W = innerWidth; H = innerHeight; px = W/2; py = -H*0.85; len = -py + H*0.68; };
+      const loop = ts => {
+        const dt = Math.min((ts - last)/1000, 0.05); last = ts;
+        if (!drag) { t += dt * 1.45; const maxA = Math.min(0.42, Math.atan((W*0.44)/(H-py))); angle += (Math.sin(t)*maxA - angle)*Math.min(1, dt*8); }
+        const tanA = Math.tan(angle), xT = px - py*tanA, xB = px + (H-py)*tanA;
+        const bx = px + len*Math.sin(angle), by = py + len*Math.cos(angle);
+        s.setAttribute("x1", xT); s.setAttribute("y1", 0); s.setAttribute("x2", bx); s.setAttribute("y2", by);
+        b.style.transform = `translate3d(${bx-37}px,${by-37}px,0) rotate(${(-angle*180/Math.PI).toFixed(2)}deg)`;
+        l.style.clipPath = `polygon(-200% 0%, ${xT}px 0px, ${xB}px ${H}px, -200% 100%)`;
+        d.style.clipPath = `polygon(${xT}px 0px, 300% 0%, 300% 100%, ${xB}px ${H}px)`;
+        raf = requestAnimationFrame(loop);
+      };
+      const pd = e => { drag = true; b.setPointerCapture(e.pointerId); };
+      const pm = e => { if (drag) angle = Math.max(-0.55, Math.min(0.55, Math.atan2(e.clientX - px, Math.max(80, e.clientY - py)))); };
+      const pu = () => { if (!drag) return; drag = false; const maxA = Math.min(0.42, Math.atan((W*0.44)/(H-py))); t = Math.asin(Math.max(-1, Math.min(1, angle/maxA))); };
+      b.addEventListener("pointerdown", pd); window.addEventListener("pointermove", pm); window.addEventListener("pointerup", pu); window.addEventListener("resize", rs);
+      raf = requestAnimationFrame(loop);
+      return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", pm); window.removeEventListener("pointerup", pu); window.removeEventListener("resize", rs); };
     }
+  },
 
-    renderFrame();
-    requestAnimationFrame(tick);
+  /* ---------- THEME 2: X-RAY SPOTLIGHT ---------- */
+  {
+    name: "Theme 2: X-Ray Spotlight",
+    hint: "Move mouse or drag finger to reveal the hidden gold layer",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full" id="t2W" style="background:#0f1014;cursor:none;--mx:50vw;--my:50vh">
+          <div class="full center" style="color:rgba(255,255,255,0.18)"><div><div class="hero-h1 serif">Design Beyond<br>The Ordinary</div></div></div>
+          <div class="full center" style="background:linear-gradient(135deg,#d4af37,#f3d479,#c89b2b);color:#0f1014;clip-path:circle(135px at var(--mx) var(--my));pointer-events:none">
+            <div><div class="hero-h1 serif">Crafted In<br>Pure Gold</div></div>
+          </div>
+          <div style="position:absolute;top:0;left:0;width:270px;height:270px;border-radius:50%;border:2px solid rgba(243,212,121,0.85);box-shadow:0 0 40px rgba(212,175,55,0.35);transform:translate3d(calc(var(--mx) - 135px),calc(var(--my) - 135px),0);pointer-events:none"></div>
+        </div>`;
+      const w = el.querySelector("#t2W");
+      const mv = e => { w.style.setProperty("--mx", e.clientX + "px"); w.style.setProperty("--my", e.clientY + "px"); };
+      w.addEventListener("pointermove", mv); w.addEventListener("pointerdown", mv);
+      return () => {};
+    }
+  },
+
+  /* ---------- THEME 3: PULL-CORD LAMP SWITCH ---------- */
+  {
+    name: "Theme 3: Pull-Cord Lamp",
+    hint: "Grab the gold tassel on the right, pull down & release to flip the lights",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" id="t3W" style="background:#0b0c10;color:#3c404d;transition:background .55s,color .55s">
+          <div><div class="hero-h1" id="t3H">LIGHTS OFF.<br>PULL TO REVEAL.</div></div>
+          <div id="t3C" style="position:absolute;top:0;right:14%;display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none">
+            <div id="t3L" style="width:3px;height:180px;background:#555"></div>
+            <div style="width:38px;height:54px;border-radius:19px;background:linear-gradient(145deg,#d4af37,#8a6c18);color:#111;display:grid;place-items:center;font-size:.7rem;font-weight:900;box-shadow:0 12px 24px rgba(0,0,0,.45)">PULL</div>
+          </div>
+        </div>`;
+      const w = el.querySelector("#t3W"), c = el.querySelector("#t3C"), l = el.querySelector("#t3L"), h = el.querySelector("#t3H");
+      let drag = false, sy = 0, pull = 0, lit = false;
+      c.addEventListener("pointerdown", e => { drag = true; sy = e.clientY; pull = 0; l.style.transition = "none"; c.setPointerCapture(e.pointerId); });
+      const pm = e => { if (!drag) return; pull = Math.max(0, Math.min(150, e.clientY - sy)); l.style.height = (180 + pull) + "px"; };
+      const pu = () => {
+        if (!drag) return; drag = false; l.style.transition = "height .4s cubic-bezier(.16,1,.3,1)"; l.style.height = "180px";
+        if (pull > 45) {
+          lit = !lit;
+          w.style.background = lit ? "radial-gradient(circle at 50% 15%,#fff3d6,#f5c97a 40%,#d9822b)" : "#0b0c10";
+          w.style.color = lit ? "#1a120b" : "#3c404d";
+          h.innerHTML = lit ? "WELCOME TO<br>THE STUDIO." : "LIGHTS OFF.<br>PULL TO REVEAL.";
+        }
+      };
+      window.addEventListener("pointermove", pm); window.addEventListener("pointerup", pu);
+      return () => { window.removeEventListener("pointermove", pm); window.removeEventListener("pointerup", pu); };
+    }
+  },
+
+  /* ---------- THEME 4: SCRATCH-OFF GOLD FOIL ---------- */
+  {
+    name: "Theme 4: Scratch-Off Foil",
+    hint: "Rub anywhere on the gold foil to uncover the secret hero",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:radial-gradient(circle,#261a14,#0c0908)">
+          <div><div class="hero-h1 serif" style="color:#f3d479">You Found<br>The Secret.</div></div>
+          <canvas id="t4C" class="full" style="cursor:crosshair;touch-action:none"></canvas>
+          <button id="t4R" class="action-btn" style="position:absolute;bottom:62px;right:20px;z-index:5;margin:0">Reset Foil</button>
+        </div>`;
+      const cv = el.querySelector("#t4C"), ctx = cv.getContext("2d");
+      let down = false;
+      const init = () => {
+        cv.width = innerWidth; cv.height = innerHeight;
+        ctx.globalCompositeOperation = "source-over";
+        const g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+        g.addColorStop(0, "#b8902a"); g.addColorStop(0.5, "#f3d479"); g.addColorStop(1, "#9c741a");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = "rgba(15,16,20,0.35)"; ctx.font = "900 28px Inter,sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("SCRATCH TO REVEAL", cv.width/2, cv.height/2);
+      };
+      const rub = (x, y) => { ctx.globalCompositeOperation = "destination-out"; ctx.beginPath(); ctx.arc(x, y, 44, 0, Math.PI*2); ctx.fill(); };
+      init();
+      cv.addEventListener("pointerdown", e => { down = true; rub(e.clientX, e.clientY); });
+      cv.addEventListener("pointermove", e => { if (down) rub(e.clientX, e.clientY); });
+      const pu = () => { down = false; };
+      window.addEventListener("pointerup", pu); el.querySelector("#t4R").addEventListener("click", init);
+      return () => window.removeEventListener("pointerup", pu);
+    }
+  },
+
+  /* ---------- THEME 5: SPLIT-FLAP DEPARTURE BOARD ---------- */
+  {
+    name: "Theme 5: Split-Flap Board",
+    hint: "Click the button to mechanically flip the departure board",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:radial-gradient(circle at 50% 35%,#1c1e24,#0b0c0f)">
+          <div>
+            <div class="mono" style="font-size:.75rem;letter-spacing:.22em;color:#f3d479;margin-bottom:20px">LIVE DEPARTURE BOARD</div>
+            <div id="t5R" style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px"></div>
+            <button id="t5B" class="action-btn">Flip Next Message →</button>
+          </div>
+        </div>`;
+      const row = el.querySelector("#t5R"), words = ["BUILD BOLD", "FUTURE READY", "LIVE IN 3D", "ZERO LIMITS"];
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      let idx = 0, timers = [];
+      const flip = () => {
+        timers.forEach(clearInterval); timers = [];
+        const w = words[idx % words.length]; row.innerHTML = "";
+        [...w].forEach((ch, i) => {
+          const d = document.createElement("div");
+          d.className = "mono";
+          d.style.cssText = ch === " " ? "width:22px" : "position:relative;width:clamp(34px,6vw,64px);height:clamp(50px,8.5vw,90px);background:#17181d;border-radius:10px;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-size:clamp(1.4rem,4vw,3rem);font-weight:700;box-shadow:0 10px 24px rgba(0,0,0,.5)";
+          row.appendChild(d);
+          if (ch !== " ") {
+            let n = 0;
+            const iv = setInterval(() => {
+              d.textContent = chars[Math.floor(Math.random()*chars.length)];
+              if (++n > 7 + i*2) { clearInterval(iv); d.textContent = ch; }
+            }, 42);
+            timers.push(iv);
+          }
+        });
+      };
+      flip();
+      el.querySelector("#t5B").addEventListener("click", () => { idx++; flip(); });
+      return () => timers.forEach(clearInterval);
+    }
+  },
+
+  /* ---------- THEME 6: PLUCKABLE GUITAR STRING ---------- */
+  {
+    name: "Theme 6: Pluckable String",
+    hint: "Swipe your cursor or finger across the taut horizontal string",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" id="t6W" style="background:#110f1a;transition:background .4s">
+          <div class="hero-h1" id="t6H" style="pointer-events:none;z-index:2">STRIKE A<br>CHORD.</div>
+          <canvas id="t6C" class="full" style="z-index:3"></canvas>
+        </div>`;
+      const cv = el.querySelector("#t6C"), ctx = cv.getContext("2d"), w = el.querySelector("#t6W"), h = el.querySelector("#t6H");
+      const palettes = [["#110f1a","#f3d479","STRIKE A<br>CHORD."],["#1b0d14","#ff6b6b","FEEL THE<br>VIBRATION."],["#091a16","#4ecdc4","RESONATE<br>LOUDER."]];
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, cy = H/2, vy = 0, py = cy, lastY = 0, pIdx = 0, raf = 0;
+      const pm = e => {
+        if ((lastY < cy && e.clientY >= cy) || (lastY > cy && e.clientY <= cy)) {
+          vy = (e.clientY - lastY) * 1.4;
+          pIdx = (pIdx + 1) % palettes.length;
+          w.style.background = palettes[pIdx][0]; h.style.color = palettes[pIdx][1]; h.innerHTML = palettes[pIdx][2];
+        }
+        lastY = e.clientY;
+      };
+      const loop = () => {
+        ctx.clearRect(0, 0, W, H);
+        vy += (cy - py) * 0.18; vy *= 0.88; py += vy;
+        ctx.beginPath(); ctx.moveTo(0, cy); ctx.quadraticCurveTo(W/2, py, W, cy);
+        ctx.strokeStyle = palettes[pIdx][1]; ctx.lineWidth = 3; ctx.stroke();
+        raf = requestAnimationFrame(loop);
+      };
+      cv.addEventListener("pointermove", pm); raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 7: VENETIAN BLINDS WIPE ---------- */
+  {
+    name: "Theme 7: Venetian Blinds",
+    hint: "Move cursor horizontally to rotate the shutter slats open",
+    mount(el) {
+      const strips = 10;
+      let html = `<div class="full" style="background:#0d0d10;perspective:1200px">`;
+      for (let i = 0; i < strips; i++) {
+        html += `<div class="t7-s" style="position:absolute;left:0;right:0;top:${i*(100/strips)}%;height:${100/strips + 0.3}%;overflow:hidden;transform-style:preserve-3d;transition:transform .12s ease-out">
+          <div style="position:absolute;inset:0;background:linear-gradient(90deg,#1a120b,#2b1c10);border-bottom:1px solid rgba(212,175,55,.25);display:grid;place-items:center;font-weight:900;font-size:clamp(1.2rem,3vw,2.5rem);color:#f3d479;letter-spacing:.18em">PERSPECTIVE SHUTTER</div>
+        </div>`;
+      }
+      html += `<div class="full center" style="z-index:-1;background:linear-gradient(135deg,#e86c45,#ffb347);color:#110d0c"><div class="hero-h1">UNFILTERED<br>VISION.</div></div></div>`;
+      el.innerHTML = html;
+      const slats = el.querySelectorAll(".t7-s");
+      const pm = e => {
+        const deg = (e.clientX / innerWidth) * 88;
+        slats.forEach((s, i) => s.style.transform = `rotateX(${Math.min(88, deg + i*1.5)}deg)`);
+      };
+      el.addEventListener("pointermove", pm);
+      return () => el.removeEventListener("pointermove", pm);
+    }
+  },
+
+  /* ---------- THEME 8: MAGNETIC LOUPE ZOOM ---------- */
+  {
+    name: "Theme 8: Magnifying Loupe",
+    hint: "Move the floating glass lens to magnify and colorize the hero",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full" id="t8W" style="background:#141416;cursor:none;--mx:50vw;--my:50vh">
+          <div class="full center" style="filter:grayscale(1) opacity(0.35)"><div class="hero-h1">PRECISION<br>IN EVERY<br>PIXEL.</div></div>
+          <div class="full center" style="background:radial-gradient(circle,#29102b,#0f0c1d);color:#ff75c3;transform:scale(1.12);clip-path:circle(115px at var(--mx) var(--my));pointer-events:none">
+            <div class="hero-h1">PRECISION<br>IN EVERY<br>PIXEL.</div>
+          </div>
+          <div style="position:absolute;top:0;left:0;width:230px;height:230px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-shadow:0 0 35px rgba(255,117,195,.4),inset 0 0 25px rgba(255,255,255,.2);transform:translate3d(calc(var(--mx) - 115px),calc(var(--my) - 115px),0);pointer-events:none"></div>
+        </div>`;
+      const w = el.querySelector("#t8W");
+      const pm = e => { w.style.setProperty("--mx", e.clientX+"px"); w.style.setProperty("--my", e.clientY+"px"); };
+      w.addEventListener("pointermove", pm); w.addEventListener("pointerdown", pm);
+      return () => {};
+    }
+  },
+
+  /* ---------- THEME 9: POLAROID CARD TRAIL ---------- */
+  {
+    name: "Theme 9: Polaroid Trail",
+    hint: "Glide your mouse or finger across the screen to spawn floating cards",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" id="t9W" style="background:#101014">
+          <div class="hero-h1" style="z-index:1;opacity:.9;pointer-events:none">STORIES<br>IN MOTION.</div>
+        </div>`;
+      const w = el.querySelector("#t9W"), colors = ["#e86c45","#d4af37","#4ecdc4","#ff6b9d","#a29bfe"];
+      const tags = ["DESIGN","3D WEB","BRAND","MOTION","CRAFT"];
+      let last = 0, n = 0;
+      const pm = e => {
+        const now = performance.now(); if (now - last < 95) return; last = now;
+        const c = document.createElement("div");
+        const rot = (Math.random()*30 - 15).toFixed(1);
+        c.style.cssText = `position:absolute;left:${e.clientX-55}px;top:${e.clientY-68}px;width:110px;height:136px;background:#fff;padding:8px 8px 26px;border-radius:6px;box-shadow:0 16px 34px rgba(0,0,0,.45);transform:rotate(${rot}deg) scale(.6);opacity:1;transition:transform .7s ease,opacity .7s ease;pointer-events:none;z-index:2`;
+        c.innerHTML = `<div style="width:100%;height:100%;background:${colors[n%colors.length]};border-radius:3px;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#111">${tags[n%tags.length]}</div>`;
+        n++; w.appendChild(c);
+        requestAnimationFrame(() => { c.style.transform = `translateY(-24px) rotate(${rot}deg) scale(1)`; });
+        setTimeout(() => { c.style.opacity = "0"; c.style.transform = `translateY(20px) rotate(${rot}deg) scale(.85)`; }, 550);
+        setTimeout(() => c.remove(), 1250);
+      };
+      w.addEventListener("pointermove", pm);
+      return () => {};
+    }
+  },
+
+  /* ---------- THEME 10: GRAVITY BADGE DROP ---------- */
+  {
+    name: "Theme 10: Gravity Drop",
+    hint: "Click anywhere to drop & bounce interactive skill pills",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" id="t10W" style="background:#0e1116">
+          <div class="hero-h1" style="opacity:.14;pointer-events:none">GRAVITY<br>PLAYGROUND</div>
+          <canvas id="t10C" class="full"></canvas>
+        </div>`;
+      const cv = el.querySelector("#t10C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, raf = 0;
+      const labels = ["WEBAR","3D UI","AI","DESIGN","CODE","BRAND","MOTION"];
+      const cols = ["#e86c45","#d4af37","#4ecdc4","#ff6b9d","#a29bfe","#55efc4"];
+      const balls = Array.from({length: 10}, (_, i) => ({
+        x: Math.random()*(W-120)+60, y: Math.random()*120+40,
+        vx: (Math.random()-0.5)*6, vy: 0, r: 42,
+        text: labels[i%labels.length], col: cols[i%cols.length]
+      }));
+      const add = e => balls.push({ x: e.clientX, y: e.clientY, vx: (Math.random()-0.5)*10, vy: -6, r: 42, text: labels[balls.length%labels.length], col: cols[balls.length%cols.length] });
+      const loop = () => {
+        ctx.clearRect(0, 0, W, H);
+        balls.forEach(b => {
+          b.vy += 0.42; b.x += b.vx; b.y += b.vy;
+          if (b.y + b.r > H) { b.y = H - b.r; b.vy *= -0.72; b.vx *= 0.96; }
+          if (b.x - b.r < 0 || b.x + b.r > W) { b.vx *= -0.8; b.x = Math.max(b.r, Math.min(W-b.r, b.x)); }
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fillStyle = b.col; ctx.fill();
+          ctx.fillStyle = "#111"; ctx.font = "900 13px Inter,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(b.text, b.x, b.y);
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      cv.addEventListener("pointerdown", add); raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 11: DIAGONAL PAGE PEEL ---------- */
+  {
+    name: "Theme 11: Diagonal Page Peel",
+    hint: "Drag horizontally across the screen to peel back the top layer",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full" id="t11W" style="background:#0f1014">
+          <div class="full center" style="background:linear-gradient(135deg,#00c9a7,#008f7a);color:#061a17">
+            <div class="hero-h1">NEXT GEN<br>EXPERIENCE.</div>
+          </div>
+          <div class="full center" id="t11Top" style="background:#16171d;color:#f3d479;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)">
+            <div class="hero-h1">PEEL BACK<br>THE SURFACE.</div>
+          </div>
+        </div>`;
+      const top = el.querySelector("#t11Top");
+      const pm = e => {
+        const p = Math.max(0, Math.min(100, (e.clientX / innerWidth) * 100));
+        top.style.clipPath = `polygon(0 0, ${p}% 0, ${Math.max(0, p-22)}% 100%, 0 100%)`;
+      };
+      el.addEventListener("pointermove", pm);
+      return () => el.removeEventListener("pointermove", pm);
+    }
+  },
+
+  /* ---------- THEME 12: KINETIC REPEL TYPOGRAPHY ---------- */
+  {
+    name: "Theme 12: Kinetic Text Repel",
+    hint: "Move your cursor through the letters to push them apart",
+    mount(el) {
+      const text = "MAGNETIC";
+      el.innerHTML = `<div class="full center" style="background:#0c0c10">
+        <div id="t12R" style="display:flex;gap:4px;font-size:clamp(2.8rem,9vw,7.5rem);font-weight:900;color:#fff">
+          ${[...text].map(c => `<span class="t12-c" style="display:inline-block;transition:transform .18s cubic-bezier(.16,1,.3,1);color:#f3d479">${c}</span>`).join("")}
+        </div>
+      </div>`;
+      const spans = el.querySelectorAll(".t12-c");
+      const pm = e => {
+        spans.forEach(sp => {
+          const r = sp.getBoundingClientRect(), dx = (r.left + r.width/2) - e.clientX, dy = (r.top + r.height/2) - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 160) {
+            const f = (160 - dist) / 2.2;
+            sp.style.transform = `translate(${(dx/dist)*f}px, ${(dy/dist)*f}px) scale(1.15)`;
+          } else sp.style.transform = "translate(0,0) scale(1)";
+        });
+      };
+      el.addEventListener("pointermove", pm);
+      return () => el.removeEventListener("pointermove", pm);
+    }
+  },
+
+  /* ---------- THEME 13: 3D HOLOGRAPHIC PARALLAX CARD ---------- */
+  {
+    name: "Theme 13: 3D Holo Parallax",
+    hint: "Move cursor around to tilt the 3D glass monolith",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:radial-gradient(circle,#1e142e,#09070d);perspective:1000px">
+          <div id="t13C" style="width:min(460px,88vw);height:280px;border-radius:28px;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.25);box-shadow:0 30px 70px rgba(0,0,0,.6);display:grid;place-items:center;transform-style:preserve-3d;transition:transform .12s ease-out">
+            <div style="transform:translateZ(60px);text-align:center">
+              <div class="mono" style="font-size:.72rem;letter-spacing:.25em;color:#4ecdc4;margin-bottom:10px">HOLOGRAPHIC EDITION</div>
+              <div style="font-size:2.4rem;font-weight:900;letter-spacing:-.03em">DEPTH &amp; GLASS</div>
+            </div>
+          </div>
+        </div>`;
+      const card = el.querySelector("#t13C");
+      const pm = e => {
+        const rx = ((e.clientY / innerHeight) - 0.5) * -28;
+        const ry = ((e.clientX / innerWidth) - 0.5) * 28;
+        card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      };
+      el.addEventListener("pointermove", pm);
+      return () => el.removeEventListener("pointermove", pm);
+    }
+  },
+
+  /* ---------- THEME 14: AI TERMINAL TYPEWRITER ---------- */
+  {
+    name: "Theme 14: AI Terminal",
+    hint: "Click button to run a fresh live command sequence",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#070b08;color:#39ff14;text-align:left">
+          <div style="width:min(680px,90vw);background:#0c130e;border:1px solid rgba(57,255,20,.3);border-radius:16px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.7)">
+            <div class="mono" style="font-size:.75rem;opacity:.6;margin-bottom:14px">● ● ●  TERMINAL // LIVE_HERO.SH</div>
+            <pre id="t14P" class="mono" style="font-size:clamp(.9rem,2.2vw,1.25rem);line-height:1.7;white-space:pre-wrap;min-height:140px"></pre>
+            <button id="t14B" class="action-btn" style="background:#39ff14;color:#070b08">Re-Run Sequence</button>
+          </div>
+        </div>`;
+      const pre = el.querySelector("#t14P");
+      const script = "> initializing creative_engine...\n> loading 25 interactive_themes [OK]\n> status: READY TO SHIP 🚀";
+      let i = 0, iv = 0;
+      const run = () => {
+        clearInterval(iv); i = 0; pre.textContent = "";
+        iv = setInterval(() => { pre.textContent = script.slice(0, ++i) + "█"; if (i >= script.length) clearInterval(iv); }, 36);
+      };
+      run(); el.querySelector("#t14B").addEventListener("click", run);
+      return () => clearInterval(iv);
+    }
+  },
+
+  /* ---------- THEME 15: NEON LIQUID RIPPLES ---------- */
+  {
+    name: "Theme 15: Neon Ripples",
+    hint: "Click or drag anywhere to send glowing neon shockwaves",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#070812">
+          <div class="hero-h1" style="pointer-events:none;z-index:2;text-shadow:0 0 30px rgba(0,240,255,.4)">PURE<br>RESONANCE</div>
+          <canvas id="t15C" class="full"></canvas>
+        </div>`;
+      const cv = el.querySelector("#t15C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, raf = 0, rings = [];
+      const spawn = e => rings.push({ x: e.clientX, y: e.clientY, r: 8, a: 1, col: Math.random() > 0.5 ? "#00f0ff" : "#ff2a85" });
+      const loop = () => {
+        ctx.fillStyle = "rgba(7,8,18,0.18)"; ctx.fillRect(0, 0, W, H);
+        rings.forEach(r => {
+          r.r += 4.5; r.a -= 0.018;
+          ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2);
+          ctx.strokeStyle = r.col; ctx.globalAlpha = Math.max(0, r.a); ctx.lineWidth = 2.5; ctx.stroke();
+        });
+        ctx.globalAlpha = 1; rings = rings.filter(r => r.a > 0);
+        raf = requestAnimationFrame(loop);
+      };
+      cv.addEventListener("pointerdown", spawn); cv.addEventListener("pointermove", e => { if (e.buttons) spawn(e); });
+      raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 16: SPLIT-SCREEN CURTAIN ---------- */
+  {
+    name: "Theme 16: Split Curtain",
+    hint: "Move cursor left & right to slide the day/night divider",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full">
+          <div class="full center" style="background:#f6f1e9;color:#141414"><div class="hero-h1">DAYLIGHT<br>MINIMAL.</div></div>
+          <div class="full center" id="t16L" style="background:#111217;color:#f3d479;clip-path:inset(0 50% 0 0)"><div class="hero-h1">MIDNIGHT<br>LUXURY.</div></div>
+          <div id="t16Bar" style="position:absolute;top:0;bottom:0;left:50%;width:3px;background:#d4af37;box-shadow:0 0 18px #d4af37;pointer-events:none"></div>
+        </div>`;
+      const left = el.querySelector("#t16L"), bar = el.querySelector("#t16Bar");
+      const pm = e => {
+        const pct = Math.max(0, Math.min(100, (e.clientX / innerWidth) * 100));
+        left.style.clipPath = `inset(0 ${100 - pct}% 0 0)`; bar.style.left = pct + "%";
+      };
+      el.addEventListener("pointermove", pm);
+      return () => el.removeEventListener("pointermove", pm);
+    }
+  },
+
+  /* ---------- THEME 17: CONSTELLATION WEB ---------- */
+  {
+    name: "Theme 17: Constellation Web",
+    hint: "Move your cursor to connect glowing star nodes in real time",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#060812">
+          <div class="hero-h1" style="pointer-events:none;z-index:2">CONNECTED<br>INTELLIGENCE</div>
+          <canvas id="t17C" class="full"></canvas>
+        </div>`;
+      const cv = el.querySelector("#t17C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, mx = W/2, my = H/2, raf = 0;
+      const pts = Array.from({length: 55}, () => ({ x: Math.random()*W, y: Math.random()*H, vx: (Math.random()-.5)*.9, vy: (Math.random()-.5)*.9 }));
+      const pm = e => { mx = e.clientX; my = e.clientY; };
+      const loop = () => {
+        ctx.clearRect(0, 0, W, H);
+        pts.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI*2); ctx.fillStyle = "#f3d479"; ctx.fill();
+          const dm = Math.hypot(p.x - mx, p.y - my);
+          if (dm < 170) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mx, my); ctx.strokeStyle = `rgba(243,212,121,${1-dm/170})`; ctx.stroke(); }
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      cv.addEventListener("pointermove", pm); raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 18: CYBER GLITCH DECODE ---------- */
+  {
+    name: "Theme 18: Cyber Glitch",
+    hint: "Click anywhere to trigger RGB glitch & matrix decode",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" id="t18W" style="background:#0a0612;cursor:pointer">
+          <div>
+            <div class="mono" style="color:#00f0ff;font-size:.8rem;letter-spacing:.2em;margin-bottom:12px">SYSTEM // OVERRIDE</div>
+            <div class="hero-h1 mono" id="t18H">CYBERPUNK</div>
+          </div>
+        </div>`;
+      const h = el.querySelector("#t18H"), words = ["CYBERPUNK","HYPERLINK","PROTOCOL","SYNTHWAVE"];
+      let idx = 0, iv = 0;
+      const trigger = () => {
+        clearInterval(iv); idx = (idx+1)%words.length; const target = words[idx];
+        h.classList.add("glitch-on"); let step = 0;
+        iv = setInterval(() => {
+          h.textContent = [...target].map((c, i) => i < step ? c : "!@#$%^&*01"[Math.floor(Math.random()*10)]).join("");
+          if (++step > target.length) { clearInterval(iv); h.classList.remove("glitch-on"); }
+        }, 55);
+      };
+      el.querySelector("#t18W").addEventListener("click", trigger);
+      return () => clearInterval(iv);
+    }
+  },
+
+  /* ---------- THEME 19: SPINNING VINYL TURNTABLE ---------- */
+  {
+    name: "Theme 19: Vinyl Turntable",
+    hint: "Click the vinyl record to toggle spin & switch mood",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" id="t19W" style="background:#181210;transition:background .5s">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:22px">
+            <div id="t19V" style="width:min(280px,68vw);height:min(280px,68vw);border-radius:50%;background:repeating-radial-gradient(#111 0 4px,#1f1f1f 4px 6px);box-shadow:0 24px 60px rgba(0,0,0,.7);display:grid;place-items:center;cursor:pointer">
+              <div style="width:92px;height:92px;border-radius:50%;background:linear-gradient(135deg,#e86c45,#d4af37);display:grid;place-items:center;font-weight:900;color:#111;font-size:.85rem">PLAY</div>
+            </div>
+            <div class="hero-h1 serif" id="t19T" style="font-size:clamp(1.8rem,4.5vw,3.2rem)">Analog Soul.</div>
+          </div>
+        </div>`;
+      const v = el.querySelector("#t19V"), t = el.querySelector("#t19T");
+      let deg = 0, spinning = true, raf = 0;
+      const loop = () => { if (spinning) { deg = (deg + 1.6) % 360; v.style.transform = `rotate(${deg}deg)`; } raf = requestAnimationFrame(loop); };
+      v.addEventListener("click", () => { spinning = !spinning; t.textContent = spinning ? "Analog Soul." : "Paused — Tap to Spin."; });
+      raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 20: ACCORDION STRIP FOLD ---------- */
+  {
+    name: "Theme 20: Accordion Strips",
+    hint: "Hover or tap any vertical panel to expand it smoothly",
+    mount(el) {
+      const items = [
+        { t: "CRAFT", c: "#2b120e" }, { t: "DESIGN", c: "#16262e" },
+        { t: "MOTION", c: "#291528" }, { t: "FUTURE", c: "#12261a" }
+      ];
+      el.innerHTML = `<div class="full" style="display:flex">
+        ${items.map((it, i) => `<div class="t20-p" style="flex:${i===0?3:1};background:${it.c};border-right:1px solid rgba(255,255,255,.1);display:grid;place-items:center;cursor:pointer;transition:flex .55s cubic-bezier(.16,1,.3,1);overflow:hidden">
+          <div class="hero-h1" style="font-size:clamp(1.6rem,4vw,3.8rem);color:#f3d479">${it.t}</div>
+        </div>`).join("")}
+      </div>`;
+      const panels = el.querySelectorAll(".t20-p");
+      panels.forEach(p => {
+        const open = () => panels.forEach(x => x.style.flex = x === p ? "3.5" : "1");
+        p.addEventListener("pointerenter", open); p.addEventListener("click", open);
+      });
+      return () => {};
+    }
+  },
+
+  /* ---------- THEME 21: KALEIDOSCOPE GOLD DRAW ---------- */
+  {
+    name: "Theme 21: Gold Kaleidoscope",
+    hint: "Drag anywhere to paint symmetrical 8-way gold mandala art",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#0b090e">
+          <div class="hero-h1 serif" style="opacity:.16;pointer-events:none">Symmetry</div>
+          <canvas id="t21C" class="full" style="cursor:crosshair;touch-action:none"></canvas>
+          <button id="t21R" class="action-btn" style="position:absolute;bottom:62px;right:20px;z-index:5;margin:0">Clear</button>
+        </div>`;
+      const cv = el.querySelector("#t21C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, down = false;
+      const draw = (x, y) => {
+        const cx = W/2, cy = H/2, dx = x - cx, dy = y - cy;
+        ctx.fillStyle = "#f3d479";
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI * 2 / 8) * i;
+          const rx = cx + dx * Math.cos(a) - dy * Math.sin(a);
+          const ry = cy + dx * Math.sin(a) + dy * Math.cos(a);
+          ctx.beginPath(); ctx.arc(rx, ry, 3.2, 0, Math.PI*2); ctx.fill();
+        }
+      };
+      cv.addEventListener("pointerdown", e => { down = true; draw(e.clientX, e.clientY); });
+      cv.addEventListener("pointermove", e => { if (down) draw(e.clientX, e.clientY); });
+      const pu = () => down = false; window.addEventListener("pointerup", pu);
+      el.querySelector("#t21R").addEventListener("click", () => ctx.clearRect(0, 0, W, H));
+      return () => window.removeEventListener("pointerup", pu);
+    }
+  },
+
+  /* ---------- THEME 22: TYPOGRAPHIC SLOT MACHINE ---------- */
+  {
+    name: "Theme 22: Slogan Slot Machine",
+    hint: "Click Spin to roll a random 3-word creative superpower",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:radial-gradient(circle,#26120c,#0c0706)">
+          <div>
+            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+              <div id="r1" class="mono" style="padding:18px 24px;border-radius:14px;background:#17100e;border:1px solid #d4af37;font-size:clamp(1.2rem,3.5vw,2.4rem);font-weight:900;color:#f3d479;min-width:150px">BOLD</div>
+              <div id="r2" class="mono" style="padding:18px 24px;border-radius:14px;background:#17100e;border:1px solid #d4af37;font-size:clamp(1.2rem,3.5vw,2.4rem);font-weight:900;color:#fff;min-width:150px">DIGITAL</div>
+              <div id="r3" class="mono" style="padding:18px 24px;border-radius:14px;background:#17100e;border:1px solid #d4af37;font-size:clamp(1.2rem,3.5vw,2.4rem);font-weight:900;color:#e86c45;min-width:150px">CRAFT</div>
+            </div>
+            <button id="t22B" class="action-btn">Spin Slogan 🎰</button>
+          </div>
+        </div>`;
+      const cols = [["BOLD","FAST","SMART","PURE"],["DIGITAL","3D WEB","VISUAL","FUTURE"],["CRAFT","STUDIO","SYSTEM","MAGIC"]];
+      const els = [el.querySelector("#r1"), el.querySelector("#r2"), el.querySelector("#r3")];
+      let timers = [];
+      const spin = () => {
+        timers.forEach(clearInterval); timers = [];
+        els.forEach((node, i) => {
+          let n = 0;
+          const iv = setInterval(() => {
+            node.textContent = cols[i][Math.floor(Math.random()*cols[i].length)];
+            if (++n > 10 + i*5) clearInterval(iv);
+          }, 60);
+          timers.push(iv);
+        });
+      };
+      el.querySelector("#t22B").addEventListener("click", spin);
+      return () => timers.forEach(clearInterval);
+    }
+  },
+
+  /* ---------- THEME 23: RADAR SONAR SWEEP ---------- */
+  {
+    name: "Theme 23: Radar Sonar",
+    hint: "Watch the sweeping sonar beam detect hidden targets",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#040d08">
+          <canvas id="t23C" class="full"></canvas>
+          <div class="mono" style="position:relative;z-index:2;color:#39ff14;font-weight:700;letter-spacing:.2em;pointer-events:none">SCANNING HORIZON…</div>
+        </div>`;
+      const cv = el.querySelector("#t23C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, a = 0, raf = 0;
+      const blips = Array.from({length: 6}, () => ({ r: 60 + Math.random()*Math.min(W,H)*0.32, ang: Math.random()*Math.PI*2 }));
+      const loop = () => {
+        ctx.fillStyle = "rgba(4,13,8,0.14)"; ctx.fillRect(0, 0, W, H);
+        const cx = W/2, cy = H/2, maxR = Math.min(W, H) * 0.42;
+        ctx.strokeStyle = "rgba(57,255,20,0.22)"; ctx.lineWidth = 1;
+        [0.33, 0.66, 1].forEach(k => { ctx.beginPath(); ctx.arc(cx, cy, maxR*k, 0, Math.PI*2); ctx.stroke(); });
+        a = (a + 0.03) % (Math.PI*2);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a)*maxR, cy + Math.sin(a)*maxR);
+        ctx.strokeStyle = "#39ff14"; ctx.lineWidth = 2.5; ctx.stroke();
+        blips.forEach(b => {
+          const diff = Math.abs(((a - b.ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
+          if (diff > 2.85) {
+            ctx.beginPath(); ctx.arc(cx + Math.cos(b.ang)*b.r, cy + Math.sin(b.ang)*b.r, 6, 0, Math.PI*2);
+            ctx.fillStyle = "#39ff14"; ctx.fill();
+          }
+        });
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 24: MAGNETIC COMPASS GRID ---------- */
+  {
+    name: "Theme 24: Compass Field",
+    hint: "Move cursor anywhere — every needle aligns magnetically to you",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#0d0e14">
+          <canvas id="t24C" class="full"></canvas>
+          <div class="hero-h1" style="pointer-events:none;z-index:2;color:#fff;text-shadow:0 10px 30px #000">TRUE<br>NORTH.</div>
+        </div>`;
+      const cv = el.querySelector("#t24C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, mx = W/2, my = H/2, raf = 0;
+      const pm = e => { mx = e.clientX; my = e.clientY; };
+      const loop = () => {
+        ctx.clearRect(0, 0, W, H);
+        const gap = 46;
+        for (let y = gap/2; y < H; y += gap) {
+          for (let x = gap/2; x < W; x += gap) {
+            const ang = Math.atan2(my - y, mx - x);
+            ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+            ctx.strokeStyle = "rgba(243,212,121,0.55)"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke();
+            ctx.restore();
+          }
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      cv.addEventListener("pointermove", pm); raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
+  },
+
+  /* ---------- THEME 25: STARBURST FIREWORKS ---------- */
+  {
+    name: "Theme 25: Starburst Finale",
+    hint: "Click anywhere to launch celebratory gold & ember starbursts",
+    mount(el) {
+      el.innerHTML = `
+        <div class="full center" style="background:#09070c">
+          <div class="hero-h1 serif" style="pointer-events:none;z-index:2;color:#f3d479">Make It<br>Unforgettable.</div>
+          <canvas id="t25C" class="full" style="cursor:pointer"></canvas>
+        </div>`;
+      const cv = el.querySelector("#t25C"), ctx = cv.getContext("2d");
+      let W = cv.width = innerWidth, H = cv.height = innerHeight, raf = 0, parts = [];
+      const burst = (x, y) => {
+        const cols = ["#f3d479","#e86c45","#ff6b9d","#4ecdc4","#ffffff"];
+        for (let i = 0; i < 36; i++) {
+          const a = Math.random()*Math.PI*2, sp = 2 + Math.random()*6;
+          parts.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, a: 1, col: cols[i%cols.length] });
+        }
+      };
+      burst(W/2, H/2);
+      const loop = () => {
+        ctx.fillStyle = "rgba(9,7,12,0.2)"; ctx.fillRect(0, 0, W, H);
+        parts.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.a -= 0.018;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI*2);
+          ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, p.a); ctx.fill();
+        });
+        ctx.globalAlpha = 1; parts = parts.filter(p => p.a > 0);
+        raf = requestAnimationFrame(loop);
+      };
+      cv.addEventListener("pointerdown", e => burst(e.clientX, e.clientY));
+      raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }
   }
-  requestAnimationFrame(tick);
+];
 
-  // Interactive drag support
-  badge.addEventListener("pointerdown", e => {
-    dragging = true;
-    badge.setPointerCapture(e.pointerId);
-  });
+/* =====================================================================
+   CONTROLLER
+   ===================================================================== */
+THEMES.forEach((t, i) => {
+  const opt = document.createElement("option");
+  opt.value = i;
+  opt.textContent = t.name;
+  selectEl.appendChild(opt);
+});
 
-  window.addEventListener("pointermove", e => {
-    if (!dragging) return;
-    const dx = e.clientX - pivotX;
-    const dy = Math.max(80, e.clientY - pivotY);
-    angle = Math.max(-0.55, Math.min(0.55, Math.atan2(dx, dy)));
-  });
+function loadTheme(index) {
+  if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+  currentIdx = (index + THEMES.length) % THEMES.length;
+  const theme = THEMES[currentIdx];
+  stage.innerHTML = "";
+  selectEl.value = currentIdx;
+  countEl.textContent = `${String(currentIdx + 1).padStart(2, "0")} / ${THEMES.length}`;
+  hintEl.textContent = `${theme.name} — ${theme.hint}`;
+  cleanupFn = theme.mount(stage);
+}
 
-  window.addEventListener("pointerup", () => {
-    if (!dragging) return;
-    dragging = false;
-    // Sync auto-swing phase with release position for a seamless handoff
-    const maxAngle = Math.min(0.42, Math.atan((W * 0.44) / (H - pivotY)));
-    autoTime = Math.asin(Math.max(-1, Math.min(1, angle / maxAngle)));
-  });
+selectEl.addEventListener("change", e => loadTheme(Number(e.target.value)));
+document.getElementById("prevBtn").addEventListener("click", () => loadTheme(currentIdx - 1));
+document.getElementById("nextBtn").addEventListener("click", () => loadTheme(currentIdx + 1));
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") loadTheme(currentIdx + 1);
+  if (e.key === "ArrowLeft") loadTheme(currentIdx - 1);
+});
+
+loadTheme(0);
 </script>
 </body>
 </html>
