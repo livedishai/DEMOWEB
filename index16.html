@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AR Business Card – 25 Projections</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:Inter,sans-serif;background:transparent!important;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.start-overlay{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 35%,#1d1614,#09090b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;transition:opacity .35s}
+.start-overlay.hidden{opacity:0;pointer-events:none}
+.start-overlay h2{font-size:1.55rem;font-weight:900;color:#f3d479}
+.start-overlay p{font-size:.86rem;color:#cfc6be;max-width:330px;line-height:1.5}
+.start-btn{padding:14px 30px;border-radius:99px;border:0;background:linear-gradient(135deg,#e86c45,#d4af37);color:#0f1014;font:inherit;font-size:.9rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.err-msg{font-size:.78rem;color:#ff7b7b;max-width:340px;min-height:18px}
+.gaze-reticle{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;width:22px;height:22px;border-radius:50%;border:2.5px solid #ff3b30;box-shadow:0 0 10px rgba(255,59,48,.75);pointer-events:none;transition:.18s;opacity:0}
+.gaze-reticle.visible{opacity:1}
+.gaze-reticle.aiming{transform:translate(-50%,-50%) scale(1.55);border-color:#39ff14;background:rgba(57,255,20,.22);box-shadow:0 0 16px rgba(57,255,20,.9)}
+.hud-top{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:rgba(14,15,19,.8);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);font-size:.74rem;font-weight:700;white-space:nowrap}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#ff3b30}
+.status-dot.locked{background:#39ff14;box-shadow:0 0 10px #39ff14}
+.hud-bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:25;display:flex;gap:7px;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.hud-bottom.show{opacity:1;pointer-events:auto}
+.a-enter-vr,.a-enter-ar,.a-enter-vr-button,.a-orientation-modal{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(14,15,19,.84);color:#fff;font:inherit;font-size:.72rem;font-weight:800;backdrop-filter:blur(12px);cursor:pointer}
+.btn.active{border-color:#f3d479;background:rgba(255,255,255,.16)}
+#cname{min-width:170px;color:#f3d479;font-family:"JetBrains Mono",monospace}
+</style>
+<script>
+/* ============ EDIT YOUR BUSINESS HERE ============ */
+window.BIZ={brand:"ECHOCARD",tag:"AR · AI · 3D",name:"Arun Kumar",role:"Founder · EchoCard AI",handle:"echocard.ai",
+ domain:"echocard.ai",email:"hello@echocard.ai",phone:"+91 98765 43210",hours:"10:00 – 20:00",days:"Mon – Sat",
+ about:["We turn printed cards & packaging","into interactive AR experiences","for jewellers, cafés & retail."],
+ products:[
+ {icon:"💍",title:"SOLITAIRE",sub:"22K Gold Ring",price:"₹48,500",bg:"#181512",fg:"#f3d479"},
+ {icon:"📿",title:"CHOKER",sub:"Bridal Temple",price:"₹1,24,000",bg:"#1e1212",fg:"#e86c45"},
+ {icon:"🍫",title:"TRUFFLES",sub:"Ooty Artisan",price:"₹850",bg:"#1d1410",fg:"#ffb347"},
+ {icon:"🎂",title:"3D CAKE",sub:"Custom Bakery",price:"₹1,450",bg:"#1e1420",fg:"#ff75c3"},
+ {icon:"🎁",title:"AR MAGNET",sub:"Video Memory",price:"₹499",bg:"#101c24",fg:"#4ecdc4"}]};
+
+/* ============ canvas helpers ============ */
+const TAU=Math.PI*2,PI=Math.PI,S=Math.sin,C=Math.cos,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+const tex=c=>{const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t};
+const tx=(x,s,px,py,f,c,al)=>{x.fillStyle=c;x.font=f;x.textAlign=al||"center";x.textBaseline="middle";x.fillText(s,px,py)};
+const CV=(w,h,f)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);return tex(c)};
+const PL=(w,h,pw,ph,f)=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:CV(pw,ph,f),transparent:true,side:THREE.DoubleSide}));
+const glass=(x,w,h,c,r)=>{rr(x,2,2,w-4,h-4,r||24);x.fillStyle=c||"rgba(16,14,40,.88)";x.fill();x.strokeStyle="rgba(255,255,255,.45)";x.lineWidth=4;x.stroke()};
+const DISC=(ic,col,t)=>PL(.075,.075,128,128,x=>{x.fillStyle=col;x.beginPath();x.arc(64,64,62,0,TAU);x.fill();x.strokeStyle="#fff";x.lineWidth=4;x.stroke();tx(x,ic,64,68,t?"900 52px Inter":"56px sans-serif","#fff")});
+function slideTex(it){return CV(380,260,(x,w,h)=>{rr(x,0,0,w,h,18);x.clip();const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,it.bg);g.addColorStop(1,"#08080b");x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.strokeStyle=it.fg;x.lineWidth=5;rr(x,4,4,w-8,h-8,14);x.stroke();tx(x,it.icon,w/2,64,"64px sans-serif","#fff");tx(x,it.title,w/2,128,"900 32px Inter,sans-serif",it.fg);tx(x,it.sub,w/2,170,"700 22px Inter,sans-serif","#fff");
+ x.fillStyle=it.fg;rr(x,w*.18,194,w*.64,42,21);x.fill();tx(x,it.price,w/2,215,"900 18px JetBrains Mono,monospace","#0f1014")})}
+function makeTextTex(s,w,h,fs,col,bg){return CV(w,h,(x)=>{if(bg){rr(x,0,0,w,h,20);x.clip();x.fillStyle=bg;x.fillRect(0,0,w,h)}tx(x,s,w/2,h/2,`800 ${fs}px Inter,sans-serif`,col)})}
+function makePill(ic,l,v){return CV(440,110,(x)=>{glass(x,440,110,"rgba(18,20,26,.84)",22);tx(x,ic,24,56,"40px sans-serif","#f3d479","left");tx(x,l,88,36,"700 18px Inter,sans-serif","rgba(255,255,255,.65)","left");tx(x,v,88,74,"800 24px JetBrains Mono,monospace","#fff","left")})}
+
+/* ============ ELEMENT KIT (built once, re-arranged by every projection) ============ */
+const E={};
+function buildKit(pivot){
+ const B=BIZ,add=(k,m)=>{E[k]=m;pivot.add(m);return m};
+ add("card",PL(.34,.2,680,400,(x,w,h)=>{rr(x,0,0,w,h,36);x.clip();const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#e86c45");g.addColorStop(1,"#6a2bd9");x.fillStyle=g;x.fillRect(0,0,w,h);
+  tx(x,B.brand,w/2,150,"900 84px Inter,sans-serif","#fff");tx(x,B.tag,w/2,230,"700 34px Inter,sans-serif","#f3d479");tx(x,B.name,36,340,"800 36px Inter,sans-serif","#fff","left");tx(x,B.domain,w-36,340,"700 30px JetBrains Mono,monospace","#fff","right")}));
+ add("avatar",PL(.11,.11,256,256,x=>{const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,"#f3d479");g.addColorStop(1,"#e86c45");x.fillStyle=g;x.beginPath();x.arc(128,128,122,0,TAU);x.fill();x.strokeStyle="#fff";x.lineWidth=10;x.stroke();tx(x,B.name.split(" ").map(s=>s[0]).join(""),128,132,"900 100px Inter,sans-serif","#1a1020")}));
+ add("name",PL(.32,.09,640,180,x=>{x.shadowColor="#000";x.shadowBlur=14;tx(x,B.name,320,64,"900 72px Inter,sans-serif","#fff");tx(x,B.role,320,134,"700 34px Inter,sans-serif","#f3d479")}));
+ add("call",DISC("📞","#2a1f7a"));add("map",DISC("📍","#2a1f7a"));add("web",DISC("🌐","#2a1f7a"));add("mail",DISC("✉️","#2a1f7a"));add("wa",DISC("💬","#1fa855"));
+ add("li",DISC("in","#0a66c2",1));add("ig",DISC("📸","#d6249f"));add("tw",DISC("X","#111",1));add("yt",DISC("▶","#e00",1));
+ const pill=(ic,l)=>PL(.22,.055,440,110,x=>{rr(x,2,2,436,106,53);x.fillStyle="#fff";x.fill();tx(x,ic,56,56,"44px sans-serif","#111");tx(x,l,250,56,"800 36px Inter,sans-serif","#111")});
+ add("pill1",pill("🌐","Website"));add("pill2",pill("💼","LinkedIn"));
+ add("tag",PL(.24,.05,480,100,x=>{rr(x,2,2,476,96,48);x.fillStyle="#fff";x.fill();tx(x,"✉️ "+B.email,240,52,"800 32px Inter,sans-serif","#222")}));
+ add("igp",PL(.26,.3,520,600,(x,w,h)=>{rr(x,0,0,w,h,26);x.fillStyle="#fafafa";x.fill();x.fillStyle="#1a1020";x.beginPath();x.arc(80,90,52,0,TAU);x.fill();tx(x,"◉",80,92,"60px sans-serif","#fff");
+  tx(x,B.handle,160,60,"800 34px Inter,sans-serif","#111","left");[["8","Posts"],["47","Followers"],["55","Following"]].forEach((a,i)=>{tx(x,a[0],200+i*120,110,"800 32px Inter,sans-serif","#111");tx(x,a[1],200+i*120,145,"600 20px Inter,sans-serif","#666")});
+  tx(x,"Interactive AR business cards",30,215,"700 26px Inter,sans-serif","#333","left");tx(x,"& 3D product showcases",30,250,"600 24px Inter,sans-serif","#777","left");
+  rr(x,30,290,w-60,54,10);x.fillStyle="#efefef";x.fill();tx(x,"Message",w/2,318,"800 26px Inter,sans-serif","#111");
+  ["#e86c45","#4ecdc4","#6a2bd9"].forEach((c,i)=>{x.fillStyle=c;x.fillRect(10+i*166,370,160,220)})}));
+ add("video",PL(.26,.16,520,320,(x,w,h)=>{rr(x,0,0,w,h,24);x.clip();const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#2b2350");g.addColorStop(1,"#0a0a14");x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle="rgba(255,255,255,.9)";x.beginPath();x.arc(w/2,h/2-10,50,0,TAU);x.fill();
+  x.fillStyle="#2b2350";x.beginPath();x.moveTo(w/2-16,h/2-40);x.lineTo(w/2+30,h/2-10);x.lineTo(w/2-16,h/2+20);x.fill();x.fillStyle="#555";x.fillRect(30,h-40,w-60,8);x.fillStyle="#e86c45";x.fillRect(30,h-40,(w-60)*.35,8);tx(x,"Meet "+B.name.split(" ")[0]+" · 0:35",30,h-66,"700 24px Inter,sans-serif","#fff","left")}));
+ add("about",PL(.28,.17,560,340,(x,w,h)=>{glass(x,w,h);tx(x,"ABOUT US",w/2,56,"900 40px Inter,sans-serif","#f3d479");B.about.forEach((l,i)=>tx(x,l,w/2,130+i*54,"700 28px Inter,sans-serif","#fff"))}));
+ add("hours",PL(.28,.1,560,200,(x,w,h)=>{glass(x,w,h);tx(x,"OPEN TODAY",w/2,48,"800 28px Inter,sans-serif","#4ecdc4");tx(x,B.hours,w/2,108,"900 54px JetBrains Mono,monospace","#fff");tx(x,B.days,w/2,162,"600 24px Inter,sans-serif","#aaa")}));
+ B.products.forEach((p,i)=>add("p"+i,new THREE.Mesh(new THREE.PlaneGeometry(.2,.14),new THREE.MeshBasicMaterial({map:slideTex(p),transparent:true,side:THREE.DoubleSide}))));
+ /* hologram cylinder (axis = up from card) */
+ const ct=CV(1024,128,(x,w,h)=>{x.fillStyle="rgba(120,110,255,.16)";x.fillRect(0,0,w,h);x.fillStyle="#bcb6ff";x.fillRect(0,0,w,5);x.fillRect(0,h-5,w,5);
+  tx(x,"OPEN "+B.hours+"  ✦  "+B.phone+"  ✦  "+B.domain+"  ✦",w/2,h/2+2,"900 54px JetBrains Mono,monospace","#fff")});ct.wrapS=THREE.RepeatWrapping;
+ const cyl=new THREE.Group(),cm=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.16,64,1,true),new THREE.MeshBasicMaterial({map:ct,transparent:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+ cm.rotation.x=PI/2;cyl.add(cm);cyl.userData.map=ct;add("cyl",cyl);
+ /* miniature city */
+ const city=new THREE.Group(),ci=new THREE.Group();ci.rotation.x=PI/2;city.add(ci);
+ const pm=new THREE.Mesh(new THREE.BoxGeometry(.5,.008,.4),new THREE.MeshStandardMaterial({color:0x23106b}));ci.add(pm);
+ const bm=new THREE.MeshStandardMaterial({color:0x8d7bff,emissive:0x3a2aa0,emissiveIntensity:.6,transparent:true,opacity:.92}),bg=new THREE.BoxGeometry(.045,1,.045);bg.translate(0,.5,0);city.userData.bx=[];
+ for(let j=0;j<18;j++){const b=new THREE.Mesh(bg,bm);b.position.set(((j*37)%9-4)*.05,.004,((j*53)%7-3)*.05);b.userData.h=.03+((j*29)%5)*.028;ci.add(b);city.userData.bx.push(b)}
+ const tw=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.06,24),new THREE.MeshStandardMaterial({color:0x08080c,metalness:.6,roughness:.3}));tw.position.set(0,.19,0);ci.add(tw);city.userData.tw=tw;add("city",city);
+ /* gift box */
+ const gift=new THREE.Group(),gi=new THREE.Group();gi.rotation.x=PI/2;gift.add(gi);
+ const gb=new THREE.Mesh(new THREE.BoxGeometry(.14,.1,.14),new THREE.MeshStandardMaterial({color:0xd8344a}));gb.position.y=.05;
+ const gl=new THREE.Mesh(new THREE.BoxGeometry(.16,.03,.16),new THREE.MeshStandardMaterial({color:0xf3d479,metalness:.6,roughness:.3}));gl.position.y=.115;gi.add(gb,gl);gift.userData.lid=gl;add("gift",gift);
+ /* hologram rings */
+ [0x4ecdc4,0xff75c3,0xf3d479].forEach((c,i)=>add("h"+i,new THREE.Mesh(new THREE.TorusGeometry(.2,.004,8,64),new THREE.MeshBasicMaterial({color:c,transparent:true}))));
+ /* constellation lines */
+ const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(8*2*3),3));
+ add("lines",new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55})));
+ E.BTN=[E.call,E.map,E.web,E.mail,E.wa];E.SOC=[E.li,E.ig,E.tw,E.yt];E.ALL9=[...E.BTN,...E.SOC];E.P=[0,1,2,3,4].map(i=>E["p"+i]);E.PANELS=[E.card,E.about,E.hours,E.video,E.igp];
+}
+
+/* ============ 25 PROJECTIONS: [name, fn(t, a=entrance ease, g=age)] ============ */
+const u=(e,x,y,z,rx,ry,rz,s)=>{e.visible=true;e.position.set(x||0,y||0,z||0);e.rotation.set(rx||0,ry||0,rz||0);e.scale.setScalar(s==null?1:s)};
+const orb=(e,cx,cy,r,a,tilt,s)=>u(e,cx+C(a)*r,cy+S(a)*r*C(tilt),.06+S(a)*r*S(tilt),0,0,0,s);
+const spr=k=>{k=cl(k,0,1);return 1-Math.exp(-6*k)*Math.cos(k*14)};
+const LAYOUTS=[
+["Table Dashboard",(t,a)=>{const k=1-a;u(E.card,-.2-k,.06,0,-.45,.15,0,1.15);E.BTN.forEach((b,i)=>u(b,-.34+i*.1,-.16+S(t*2+i)*.012,.02,-.45));u(E.igp,.27+k,.02,0,-.45,-.35);u(E.tag,-.2,-.27,0,-.45)}],
+["Floating Profile",(t)=>{u(E.card,-.26,.13,0,0,.35,.06*S(t),1.05);u(E.avatar,.08,.19,.03,0,0,0,1+.05*S(t*3));u(E.name,.33,.12,.03);u(E.pill1,.3,.02,.03,0,-.2);u(E.pill2,.3,-.05,.03,0,-.2);u(E.video,-.25,-.07,.02,0,.3);E.BTN.forEach((b,i)=>u(b,-.1+i*.1,-.2+S(t*3+i)*.015,.05))}],
+["Hologram City",(t,a)=>{u(E.city,0,-.02,0);E.city.userData.bx.forEach(b=>b.scale.y=b.userData.h*a);E.city.userData.tw.position.y=.02+E.city.userData.bx[0].userData.h*a*3;u(E.cyl,0,0,.12,0,0,t*.4);E.cyl.userData.map.offset.x=t*.1;u(E.name,0,.34,.2)}],
+["Pop-Up Book",(t,a,g)=>{u(E.card,0,.1,.1,1.15,0,0,1.2);E.SOC.forEach((s,i)=>{const p=spr(g*1.3-i*.25);u(s,-.15+i*.1,-.08,.02+p*.12,0,0,0,p)});E.BTN.forEach((b,i)=>u(b,-.2+i*.1,-.2,.03+.01*S(t*3+i)))}],
+["Social Fountain",(t)=>{E.ALL9.forEach((e,i)=>{const p=(t*.45+i/9)%1;u(e,(i-4)*.09*p*2,-.12+4*p*(1-p)*.5,.1,0,0,p*TAU,.7)})}],
+["Planet Core",(t)=>{u(E.avatar,0,.12,.05,0,0,0,1.6+.08*S(t*2));E.BTN.forEach((b,i)=>orb(b,0,.12,.27,t*1.1+i/5*TAU,.5));E.SOC.forEach((s,i)=>orb(s,0,.12,.42,-t*.7+i/4*TAU,-.6));u(E.h0,0,.12,.05,1.2,0,t);u(E.h1,0,.12,.05,-.8,0,-t,1.6)}],
+["Deck Shuffle",(t)=>{E.PANELS.forEach((e,i)=>{const r=((i-Math.floor(t*.6))%5+5)%5,f=(t*.6)%1;u(e,r?0:.4*S(f*PI),.05+r*.025,.1+(4-r)*.012,0,0,r?0:-.3*S(f*PI),1.1-r*.04)})}],
+["Product Runway",(t)=>{u(E.card,0,.27,0,0,0,0,.8);E.P.forEach((p,i)=>{const f=(i/5+t*.08)%1;u(p,(f-.5)*.95,-.08,S(f*PI)*.12,0,-(f-.5)*.9,0,.5+S(f*PI)*.7)})}],
+["Radial Dial",(t,a)=>{u(E.name,0,.0,.05);E.BTN.forEach((b,i)=>{const g=PI*i/4,r=.3*a;u(b,C(g)*r,.05+S(g)*r,.05+.01*S(t*3+i),0,0,0,1.1)});E.SOC.forEach((s,i)=>{const g=PI*(i+.5)/4,r=.46*a;u(s,C(g)*r,.05+S(g)*r,.05,0,0,0,.9)})}],
+["Info Staircase",(t,a,g)=>{E.PANELS.forEach((e,i)=>{const k=cl(g*1.2-i*.2,0,1);u(e,-.4+i*.2,-.1+i*.1+(1-k)*.3,.02+i*.03,0,.25,0,.7)})}],
+["Gyro Gimbal",(t)=>{u(E.avatar,0,.1,.08,0,0,0,1.4);u(E.h0,0,.1,.08,t,0,0,1.1);u(E.h1,0,.1,.08,0,t*1.3,0,1.3);u(E.h2,0,.1,.08,t*.7,0,t,1.5);E.ALL9.forEach((e,i)=>orb(e,0,.1,.22+.04*(i%3),t*(1+i%3*.4)+i,i*.35,.7))}],
+["Curved Wall",(t)=>{E.P.forEach((p,i)=>{const g=(i-2)*.4+S(t*.5)*.3;u(p,S(g)*.5,.05,C(g)*.3-.1,0,g,0,1.1)});u(E.name,0,.27,.1)}],
+["Rolodex Drum",(t)=>{E.PANELS.forEach((e,i)=>{const g=i/5*TAU+t*.7;u(e,0,.1+S(g)*.3,.2+C(g)*.3,-g,0,0,.8)})}],
+["Morph Dots",(t)=>{const k=Math.floor(t/3)%4,f=cl((t%3)/.9,0,1),m=f*f*(3-2*f),sh=[(i)=>{const a=i/9*TAU;return[C(a)*.3,S(a)*.3]},(i)=>[(i-4)*.09,0],(i)=>[(i%3-1)*.12,(Math.floor(i/3)-1)*.12],(i)=>{const a=i/9*TAU;return[.016*16*Math.pow(S(a),3),.012*(13*C(a)-5*C(2*a)-2*C(3*a)-C(4*a))]}];
+  E.ALL9.forEach((e,i)=>{const p=sh[(k+3)%4](i),q=sh[k](i);u(e,p[0]+(q[0]-p[0])*m,.08+p[1]+(q[1]-p[1])*m,.06,0,0,0,1.1)})}],
+["Spinning Floors",(t)=>{E.PANELS.forEach((e,i)=>u(e,0,-.18+i*.12,.05,0,t*1.2+i,0,.6))}],
+["Ribbon Wave",(t)=>{[...E.P,E.card,E.igp].forEach((e,i)=>{const p=t*2-i*.7;u(e,(i-3)*.16,S(p)*.1,.05+C(p)*.06,0,C(p)*.5,0,.6)})}],
+["Spiral Climb",(t)=>{E.ALL9.forEach((e,i)=>{const a=i*.8+t;u(e,C(a)*.3,-.2+i*.06,.1+S(a)*.3,0,0,0,.9)})}],
+["Gift Unwrap",(t,a,g)=>{u(E.gift,0,-.1,0);const k=cl(g*.8-.3,0,1);E.gift.userData.lid.position.y=.115+spr(g*.8)*.15;E.gift.userData.lid.rotation.z=k*.8;
+  E.P.forEach((p,i)=>{const q=cl(g*.8-i*.15-.3,0,1);u(p,(i-2)*.15*q,-.04+S(q*PI/2)*.34+.01*S(t*2+i),.12,0,0,0,q*.6)})}],
+["Pendulum Wall",(t)=>{E.ALL9.forEach((e,i)=>{const g=S(t*2-i*.35)*.6;u(e,(i-4)*.1+S(g)*.3,.3-C(g)*.3,.05,0,0,-g,.85)})}],
+["Constellation",(t)=>{const L=E.lines,pa=L.geometry.attributes.position;L.visible=true;L.position.set(0,0,0);L.rotation.set(0,0,0);L.scale.setScalar(1);
+  E.ALL9.forEach((e,i)=>u(e,S(i*2.1+t*.4)*.38,.05+S(i*1.7+t*.5)*.2,.05+C(i+t*.3)*.05,0,0,0,.8+.2*S(t*3+i)));
+  for(let i=0;i<8;i++){const a=E.ALL9[i].position,b=E.ALL9[i+1].position;pa.setXYZ(i*2,a.x,a.y,a.z);pa.setXYZ(i*2+1,b.x,b.y,b.z)}pa.needsUpdate=true}],
+["Incoming Call",(t)=>{u(E.avatar,0,.1,.06,0,0,0,1.5);["h0","h1","h2"].forEach((h,j)=>{const s=(t*.6+j/3)%1;u(E[h],0,.1,.05,0,0,0,.35+s*1.5);E[h].material.opacity=1-s});u(E.name,0,.27,.05);
+  const sh=S(t*2)>.4?S(t*40)*.25:0;u(E.call,-.14,-.16,.06,0,0,sh,1.3);u(E.wa,0,-.16,.06,0,0,0,1.3);u(E.mail,.14,-.16,.06,0,0,0,1.3)}],
+["Accordion Brochure",(t)=>{const a=.2+.9*S(t*1.2);[E.card,E.about,E.hours,E.igp].forEach((e,i)=>{const s=i%2?1:-1;u(e,-.28+i*.19*C(a),.05,.1+s*.07*S(a),0,s*a,0,.85)})}],
+["Ring Elevator",(t)=>{[0,1,2].forEach(j=>{const y=-.15+((t*.2+j/3)%1)*.5;u(E["h"+j],0,y,.1,PI/2,0,0,.9)});E.ALL9.forEach((e,i)=>{const j=i%3,y=-.15+((t*.2+j/3)%1)*.5,a=t*2+i*1.3;u(e,C(a)*.18,y,.1+S(a)*.18,0,0,0,.8)})}],
+["Vortex Portal",(t)=>{u(E.avatar,0,.1,.08,0,0,0,1.1+.1*S(t*2));[0,1,2].forEach(j=>u(E["h"+j],0,.1,.06,0,0,t*(j+1)*(j%2?-1:1),1.5-j*.45));E.ALL9.forEach((e,i)=>{const f=(i/9+t*.1)%1,r=.45*(1-f),a=f*8+i;u(e,C(a)*r,.1+S(a)*r,.07,0,0,0,.3+.8*f)})}],
+["City Showcase",(t,a)=>{u(E.city,0,-.1,0,0,0,0,1);E.city.userData.bx.forEach((b,i)=>b.scale.y=b.userData.h*(.7+.3*S(t*2+i)));E.city.userData.tw.position.y=.2;
+  E.P.forEach((p,i)=>u(p,(i-2)*.19,.12+S(t*2+i)*.02,.12,0,S(t+i)*.4,0,.6));u(E.h0,0,-.1,.02,PI/2,0,t,1.2)}]
+];
+
+/* ============ A-FRAME COMPONENT ============ */
+window.SPATIAL_AR={visible:false,idx:0,auto:true,instance:null};
+AFRAME.registerComponent("spatial-gaze-card",{
+init(){
+ const B=BIZ,M=THREE.MeshBasicMaterial;this.root=new THREE.Group();this.el.object3D.add(this.root);
+ this.ray=new THREE.Raycaster();this.v0=new THREE.Vector2(0,0);this.t=0;this.age=0;this.autoT=0;
+ this.pivot=new THREE.Group();this.pivot.position.set(0,-.04,.12);this.pivot.scale.setScalar(1.4);this.root.add(this.pivot);buildKit(this.pivot);
+ this.all=this.pivot.children.slice();window.SPATIAL_AR.instance=this;this.setLayout(0);
+},
+setLayout(k){const A=window.SPATIAL_AR;A.idx=(k+LAYOUTS.length)%LAYOUTS.length;this.age=0;this.autoT=0;
+ const s=(A.idx+1)+"/"+LAYOUTS.length+" · "+LAYOUTS[A.idx][0];document.getElementById("cname").textContent=s},
+tick(time,delta){
+ const A=window.SPATIAL_AR;if(!A.visible)return;const dt=Math.min((delta||16)/1000,.05);this.t+=dt;this.age+=dt;
+ if(A.auto&&(this.autoT+=dt)>8)this.setLayout(A.idx+1);
+ this.all.forEach(e=>{e.visible=false});E.lines.visible=false;E.h0.material.opacity=E.h1.material.opacity=E.h2.material.opacity=1;
+ const k=cl(this.age/.8,0,1),ease=1-Math.pow(1-k,3);LAYOUTS[A.idx][1](this.t,ease,this.age);
+ this.all.forEach(e=>{if(e.visible&&e!==E.lines)e.scale.multiplyScalar(.15+.85*ease)});
+}});
+</script>
+</head>
+<body>
+<div class="start-overlay" id="startOverlay">
+  <h2>AR Business Card</h2>
+  <p>Scan your card to project your business info, contacts and products in 25 different 3D styles. Use the ◀ ▶ buttons to switch styles.</p>
+  <button class="start-btn" id="startArBtn">Start AR Camera</button>
+  <div class="err-msg" id="errMsg"></div>
+</div>
+<div class="hud-top"><span class="status-dot" id="statusDot"></span><span id="statusText">Waiting to start…</span></div>
+<div class="hud-bottom" id="hudBottom">
+  <button class="btn" id="prev">◀</button><span class="btn" id="cname">1/25</span><button class="btn" id="next">▶</button><button class="btn active" id="auto">Auto</button>
+</div>
+<a-scene id="arScene" mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01; uiLoading: no; uiScanning: no; uiError: no;" color-space="sRGB" renderer="colorManagement: true, antialias: true, alpha: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-light type="ambient" intensity="0.9"></a-light>
+  <a-light type="directional" position="1 2 3" intensity="1.2"></a-light>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-entity id="arTarget" mindar-image-target="targetIndex: 0"><a-entity spatial-gaze-card></a-entity></a-entity>
+</a-scene>
+<script>
+const $=id=>document.getElementById(id),sceneEl=$("arScene"),inst=()=>SPATIAL_AR.instance;
+const manual=d=>{SPATIAL_AR.auto=false;$("auto").classList.remove("active");inst().setLayout(SPATIAL_AR.idx+d)};
+$("prev").onclick=()=>manual(-1);$("next").onclick=()=>manual(1);
+$("auto").onclick=e=>{SPATIAL_AR.auto=!SPATIAL_AR.auto;e.currentTarget.classList.toggle("active",SPATIAL_AR.auto)};
+$("startArBtn").onclick=async()=>{const b=$("startArBtn");$("errMsg").textContent="";b.textContent="Starting Camera…";b.disabled=true;
+ try{const r=await fetch("./targets.mind",{method:"HEAD"});if(!r.ok)throw 0}catch(e){$("errMsg").textContent="Error: ./targets.mind not found in this folder.";b.textContent="Retry AR Camera";b.disabled=false;return}
+ try{await sceneEl.systems["mindar-image-system"].start()}catch(e){$("errMsg").textContent="Camera error: "+(e.message||"Check HTTPS & camera permissions.");b.textContent="Retry AR Camera";b.disabled=false}};
+sceneEl.addEventListener("arReady",()=>{$("startOverlay").classList.add("hidden");$("statusText").textContent="Point camera at business card"});
+sceneEl.addEventListener("arError",()=>{$("errMsg").textContent="AR failed to start. Open over HTTPS in Chrome/Safari.";$("startArBtn").textContent="Retry AR Camera";$("startArBtn").disabled=false});
+$("arTarget").addEventListener("targetFound",()=>{SPATIAL_AR.visible=true;$("statusDot").classList.add("locked");$("statusText").textContent="Use ◀ ▶ to change style";$("hudBottom").classList.add("show");inst()&&inst().setLayout(SPATIAL_AR.idx)});
+$("arTarget").addEventListener("targetLost",()=>{SPATIAL_AR.visible=false;$("statusDot").classList.remove("locked");$("statusText").textContent="Point camera at business card"});
+</script>
+</body>
+</html>
