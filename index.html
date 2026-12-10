@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive Hero Themes (Theme 1 – 5)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0d0d0f; color: #fff;
+    user-select: none; -webkit-user-select: none;
+  }
+
+  /* ---------- Floating Theme Switcher Bar ---------- */
+  .switcher-bar {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 100; display: flex; align-items: center; gap: 4px;
+    padding: 5px; border-radius: 99px;
+    background: rgba(15, 16, 20, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
+  }
+  .switcher-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    border: 0; background: transparent; color: rgba(255, 255, 255, 0.7);
+    font: inherit; font-size: 0.78rem; font-weight: 700;
+    padding: 8px 15px; border-radius: 99px; cursor: pointer;
+    white-space: nowrap; transition: all 0.25s ease;
+  }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; box-shadow: 0 4px 14px rgba(232, 108, 69, 0.4);
+  }
+
+  /* ---------- Theme Stage Container ---------- */
+  .theme-stage {
+    position: fixed; inset: 0; display: none; width: 100%; height: 100%;
+    overflow: hidden;
+  }
+  .theme-stage.active { display: block; }
+
+  .hint-pill {
+    position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+    z-index: 20; padding: 7px 15px; border-radius: 99px;
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em;
+    background: rgba(0, 0, 0, 0.35); color: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px); pointer-events: none; white-space: nowrap;
+  }
+
+  /* =========================================================
+     THEME 1: PENDULUM REVEAL
+     ========================================================= */
+  #theme1 {
+    background: linear-gradient(180deg, #e86c45 0%, #d95a33 100%);
+    color: #171211;
+  }
+  #theme1 .layer {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    text-align: center; padding: 24px; pointer-events: none;
+    will-change: clip-path;
+  }
+  #theme1 .hl-dark {
+    font-size: clamp(2.5rem, 7.2vw, 5.8rem); font-weight: 900;
+    line-height: 0.94; letter-spacing: -0.04em; color: #171211; text-transform: uppercase;
+  }
+  #theme1 .hl-light {
+    font-size: clamp(2.8rem, 7.6vw, 6.2rem); font-weight: 900;
+    line-height: 1; letter-spacing: -0.045em; color: #fff6f2; text-transform: uppercase;
+  }
+  #theme1 .string-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none;
+  }
+  #theme1 .badge {
+    position: absolute; top: 0; left: 0; z-index: 9;
+    width: 76px; height: 76px; border-radius: 18px;
+    background: linear-gradient(145deg, #271e1c, #110d0c);
+    color: #e9744d; display: grid; place-items: center;
+    font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;
+    box-shadow: 0 22px 38px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.16);
+    cursor: grab; touch-action: none; will-change: transform;
+  }
+  #theme1 .badge:active { cursor: grabbing; }
+
+  /* =========================================================
+     THEME 2: X-RAY SPOTLIGHT
+     ========================================================= */
+  #theme2 { background: #0f1014; cursor: none; }
+  #theme2 .xray-base, #theme2 .xray-reveal {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    text-align: center; padding: 32px;
+  }
+  #theme2 .xray-base {
+    background: radial-gradient(circle at 50% 40%, #191b22 0%, #0a0b0e 100%);
+    color: rgba(255, 255, 255, 0.22);
+  }
+  #theme2 .xray-reveal {
+    background: linear-gradient(135deg, #d4af37 0%, #f3d479 50%, #c89b2b 100%);
+    color: #0f1014;
+    clip-path: circle(130px at var(--mx, 50%) var(--my, 50%));
+    pointer-events: none;
+  }
+  #theme2 .xray-title {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(2.6rem, 7.5vw, 6rem); font-weight: 800;
+    line-height: 1.02; letter-spacing: -0.02em;
+  }
+  #theme2 .xray-sub {
+    margin-top: 14px; font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+    letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700;
+  }
+  #theme2 .lens-ring {
+    position: absolute; top: 0; left: 0; width: 260px; height: 260px;
+    border-radius: 50%; border: 2px solid rgba(243, 212, 121, 0.8);
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.35);
+    transform: translate3d(calc(var(--mx, 50vw) - 130px), calc(var(--my, 50vh) - 130px), 0);
+    pointer-events: none; z-index: 10;
+  }
+
+  /* =========================================================
+     THEME 3: PULL-CORD LAMP SWITCH
+     ========================================================= */
+  #theme3 {
+    background: #0b0c10; color: #363945;
+    transition: background 0.55s ease, color 0.55s ease;
+  }
+  #theme3.lit {
+    background: radial-gradient(circle at 50% 15%, #fff3d6 0%, #f5c97a 38%, #d9822b 100%);
+    color: #1a120b;
+  }
+  #theme3 .lamp-content {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    text-align: center; padding: 32px; pointer-events: none;
+  }
+  #theme3 h1 {
+    font-size: clamp(2.6rem, 7vw, 5.6rem); font-weight: 900;
+    letter-spacing: -0.04em; line-height: 1; text-transform: uppercase;
+    transition: transform 0.5s cubic-bezier(.16,1,.3,1);
+  }
+  #theme3.lit h1 { transform: scale(1.04); }
+  #theme3 p {
+    margin-top: 16px; font-size: 1rem; font-weight: 600; opacity: 0.8;
+  }
+  #theme3 .cord-wrap {
+    position: absolute; top: 0; right: 14%; z-index: 15;
+    display: flex; flex-direction: column; align-items: center;
+    cursor: grab; touch-action: none;
+  }
+  #theme3 .cord-wrap:active { cursor: grabbing; }
+  #theme3 .cord-line {
+    width: 3px; height: 180px; background: #555;
+    transition: background 0.4s;
+  }
+  #theme3.lit .cord-line { background: #3b2614; }
+  #theme3 .cord-knob {
+    width: 36px; height: 52px; border-radius: 18px;
+    background: linear-gradient(145deg, #d4af37, #8a6c18);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    display: grid; place-items: center; font-size: 0.7rem; font-weight: 800; color: #1a120b;
+  }
+
+  /* =========================================================
+     THEME 4: SCRATCH-OFF GOLD FOIL
+     ========================================================= */
+  #theme4 { background: #0f1014; }
+  #theme4 .scratch-under {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    text-align: center; padding: 32px;
+    background: radial-gradient(circle at 50% 45%, #241914 0%, #0d0a09 100%);
+  }
+  #theme4 .scratch-under h1 {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(2.6rem, 7vw, 5.8rem); color: #f3d479;
+    line-height: 1.05;
+  }
+  #theme4 .scratch-under p {
+    margin-top: 14px; color: #e2cfc7; font-size: 1.05rem; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  #scratchCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 5; cursor: crosshair; touch-action: none;
+  }
+  #theme4 .reset-foil {
+    position: absolute; bottom: 22px; right: 22px; z-index: 20;
+    padding: 9px 16px; border-radius: 99px; border: 1px solid rgba(243,212,121,0.5);
+    background: rgba(15, 16, 20, 0.8); color: #f3d479;
+    font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+
+  /* =========================================================
+     THEME 5: SPLIT-FLAP DEPARTURE BOARD
+     ========================================================= */
+  #theme5 {
+    background: radial-gradient(circle at 50% 35%, #1c1e24 0%, #0b0c0f 100%);
+    display: none; place-items: center; padding: 24px;
+  }
+  #theme5.active { display: grid; }
+  .board-wrap {
+    text-align: center; max-width: 960px; width: 100%;
+  }
+  .board-kicker {
+    font-family: "JetBrains Mono", monospace; font-size: 0.78rem;
+    letter-spacing: 0.22em; color: #f3d479; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .flap-row {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 28px;
+  }
+  .flap-char {
+    position: relative; width: clamp(34px, 6.2vw, 66px); height: clamp(50px, 9vw, 94px);
+    background: #17181d; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.1);
+    display: grid; place-items: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: clamp(1.5rem, 4.2vw, 3.2rem); font-weight: 700; color: #fff8f0;
+    overflow: hidden;
+  }
+  .flap-char::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+    background: rgba(0, 0, 0, 0.65);
+  }
+  .flap-char.space { background: transparent; border-color: transparent; box-shadow: none; width: clamp(14px, 2.5vw, 28px); }
+  .flap-char.space::after { display: none; }
+  .flip-btn {
+    padding: 12px 26px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.85rem; font-weight: 800;
+    cursor: pointer; letter-spacing: 0.04em; text-transform: uppercase;
+    box-shadow: 0 10px 28px rgba(232, 108, 69, 0.35);
+    transition: transform 0.2s ease;
+  }
+  .flip-btn:hover { transform: translateY(-2px); }
+</style>
+</head>
+<body>
+
+  <!-- Floating Theme Switcher -->
+  <nav class="switcher-bar" role="tablist" aria-label="Hero Themes">
+    <button class="tab-btn active" data-theme="1">Theme 1</button>
+    <button class="tab-btn" data-theme="2">Theme 2</button>
+    <button class="tab-btn" data-theme="3">Theme 3</button>
+    <button class="tab-btn" data-theme="4">Theme 4</button>
+    <button class="tab-btn" data-theme="5">Theme 5</button>
+  </nav>
+
+  <!-- THEME 1: PENDULUM REVEAL -->
+  <section class="theme-stage active" id="theme1">
+    <div class="layer" id="t1Dark">
+      <div class="hl-dark">NEED<br>PRODUCT-<br>LED<br>GROWTH?</div>
+    </div>
+    <div class="layer" id="t1Light">
+      <div class="hl-light">ASK DANIEL.</div>
+    </div>
+    <svg class="string-svg"><line id="t1String" stroke="#171211" stroke-width="2" /></svg>
+    <div class="badge" id="t1Badge">DM</div>
+    <div class="hint-pill">Theme 1 · Pendulum Reveal — Grab &amp; drag the DM badge</div>
+  </section>
+
+  <!-- THEME 2: X-RAY SPOTLIGHT -->
+  <section class="theme-stage" id="theme2">
+    <div class="xray-base">
+      <div>
+        <div class="xray-title">DESIGN BEYOND<br>THE ORDINARY</div>
+        <div class="xray-sub">Move cursor to reveal</div>
+      </div>
+    </div>
+    <div class="xray-reveal">
+      <div>
+        <div class="xray-title">CRAFTED IN<br>PURE GOLD</div>
+        <div class="xray-sub">Interactive X-Ray Layer</div>
+      </div>
+    </div>
+    <div class="lens-ring"></div>
+    <div class="hint-pill">Theme 2 · X-Ray Spotlight — Move mouse or drag finger</div>
+  </section>
+
+  <!-- THEME 3: PULL-CORD LAMP SWITCH -->
+  <section class="theme-stage" id="theme3">
+    <div class="lamp-content">
+      <div>
+        <h1 id="t3Title">LIGHTS OFF.<br>PULL TO REVEAL.</h1>
+        <p id="t3Sub">Grab the gold tassel on the right and pull down</p>
+      </div>
+    </div>
+    <div class="cord-wrap" id="t3Cord">
+      <div class="cord-line" id="t3Line"></div>
+      <div class="cord-knob">PULL</div>
+    </div>
+    <div class="hint-pill">Theme 3 · Pull-Cord Switch — Pull down &amp; release</div>
+  </section>
+
+  <!-- THEME 4: SCRATCH-OFF GOLD FOIL -->
+  <section class="theme-stage" id="theme4">
+    <div class="scratch-under">
+      <div>
+        <h1>YOU FOUND<br>THE SECRET.</h1>
+        <p>Luxury Interactive Foil Reveal</p>
+      </div>
+    </div>
+    <canvas id="scratchCanvas"></canvas>
+    <button class="reset-foil" id="resetFoilBtn">Reset Foil</button>
+    <div class="hint-pill">Theme 4 · Scratch-Off Foil — Rub anywhere on screen</div>
+  </section>
+
+  <!-- THEME 5: SPLIT-FLAP DEPARTURE BOARD -->
+  <section class="theme-stage" id="theme5">
+    <div class="board-wrap">
+      <div class="board-kicker">LIVE DEPARTURE · INTERACTIVE HERO</div>
+      <div class="flap-row" id="flapRow"></div>
+      <button class="flip-btn" id="flipNextBtn">Flip Next Message →</button>
+    </div>
+    <div class="hint-pill">Theme 5 · Split-Flap Board — Click button or wait to cycle</div>
+  </section>
+
+<script>
+  let activeTheme = 1;
+  const tabs = document.querySelectorAll(".tab-btn");
+  const stages = document.querySelectorAll(".theme-stage");
+
+  function switchTheme(num) {
+    activeTheme = Number(num);
+    tabs.forEach(b => b.classList.toggle("active", Number(b.dataset.theme) === activeTheme));
+    stages.forEach(s => s.classList.toggle("active", s.id === `theme${activeTheme}`));
+    if (activeTheme === 1) t1Resize();
+    if (activeTheme === 4) initScratchCanvas();
+    if (activeTheme === 5) triggerFlap(flapIndex);
+  }
+
+  tabs.forEach(btn => btn.addEventListener("click", () => switchTheme(btn.dataset.theme)));
+  window.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") switchTheme(activeTheme === 5 ? 1 : activeTheme + 1);
+    if (e.key === "ArrowLeft") switchTheme(activeTheme === 1 ? 5 : activeTheme - 1);
+  });
+
+  /* ================= THEME 1: PENDULUM ================= */
+  const t1El = document.getElementById("theme1");
+  const t1Dark = document.getElementById("t1Dark");
+  const t1Light = document.getElementById("t1Light");
+  const t1String = document.getElementById("t1String");
+  const t1Badge = document.getElementById("t1Badge");
+  let t1W = 0, t1H = 0, pivotX = 0, pivotY = 0, ropeLen = 0;
+  let t1Drag = false, t1Angle = -0.35, t1Time = 0, t1Last = performance.now();
+
+  function t1Resize() {
+    t1W = t1El.clientWidth || innerWidth;
+    t1H = t1El.clientHeight || innerHeight;
+    pivotX = t1W * 0.5;
+    pivotY = -t1H * 0.85;
+    ropeLen = -pivotY + t1H * 0.68;
+  }
+  t1Resize();
+  window.addEventListener("resize", t1Resize);
+
+  function t1Loop(ts) {
+    const dt = Math.min((ts - t1Last) / 1000, 0.05);
+    t1Last = ts;
+    if (activeTheme === 1) {
+      if (!t1Drag) {
+        t1Time += dt * 1.45;
+        const maxA = Math.min(0.42, Math.atan((t1W * 0.44) / (t1H - pivotY)));
+        t1Angle += (Math.sin(t1Time) * maxA - t1Angle) * Math.min(1, dt * 8);
+      }
+      const tanA = Math.tan(t1Angle);
+      const xTop = pivotX + (0 - pivotY) * tanA;
+      const xBot = pivotX + (t1H - pivotY) * tanA;
+      const bobX = pivotX + ropeLen * Math.sin(t1Angle);
+      const bobY = pivotY + ropeLen * Math.cos(t1Angle);
+
+      t1String.setAttribute("x1", xTop.toFixed(1));
+      t1String.setAttribute("y1", "0");
+      t1String.setAttribute("x2", bobX.toFixed(1));
+      t1String.setAttribute("y2", bobY.toFixed(1));
+
+      const deg = (-t1Angle * 180) / Math.PI;
+      t1Badge.style.transform =
+        `translate3d(${(bobX - t1Badge.offsetWidth / 2).toFixed(1)}px, ${(bobY - t1Badge.offsetHeight / 2).toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg)`;
+
+      t1Light.style.clipPath = `polygon(-200% 0%, ${xTop.toFixed(1)}px 0px, ${xBot.toFixed(1)}px ${t1H}px, -200% 100%)`;
+      t1Dark.style.clipPath = `polygon(${xTop.toFixed(1)}px 0px, 300% 0%, 300% 100%, ${xBot.toFixed(1)}px ${t1H}px)`;
+    }
+    requestAnimationFrame(t1Loop);
+  }
+  requestAnimationFrame(t1Loop);
+
+  t1Badge.addEventListener("pointerdown", e => { t1Drag = true; t1Badge.setPointerCapture(e.pointerId); });
+  window.addEventListener("pointermove", e => {
+    if (!t1Drag) return;
+    t1Angle = Math.max(-0.55, Math.min(0.55, Math.atan2(e.clientX - pivotX, Math.max(80, e.clientY - pivotY))));
+  });
+  window.addEventListener("pointerup", () => {
+    if (!t1Drag) return;
+    t1Drag = false;
+    const maxA = Math.min(0.42, Math.atan((t1W * 0.44) / (t1H - pivotY)));
+    t1Time = Math.asin(Math.max(-1, Math.min(1, t1Angle / maxA)));
+  });
+
+  /* ================= THEME 2: X-RAY SPOTLIGHT ================= */
+  const t2El = document.getElementById("theme2");
+  function updateSpotlight(e) {
+    if (activeTheme !== 2) return;
+    t2El.style.setProperty("--mx", `${e.clientX}px`);
+    t2El.style.setProperty("--my", `${e.clientY}px`);
+  }
+  t2El.addEventListener("pointermove", updateSpotlight);
+  t2El.addEventListener("pointerdown", updateSpotlight);
+
+  /* ================= THEME 3: PULL-CORD LAMP ================= */
+  const t3El = document.getElementById("theme3");
+  const t3Cord = document.getElementById("t3Cord");
+  const t3Line = document.getElementById("t3Line");
+  const t3Title = document.getElementById("t3Title");
+  const t3Sub = document.getElementById("t3Sub");
+  let cordDrag = false, cordStartY = 0, cordPull = 0, isLit = false;
+
+  t3Cord.addEventListener("pointerdown", e => {
+    cordDrag = true; cordStartY = e.clientY; cordPull = 0;
+    t3Line.style.transition = "none";
+    t3Cord.setPointerCapture(e.pointerId);
+  });
+  window.addEventListener("pointermove", e => {
+    if (!cordDrag) return;
+    cordPull = Math.max(0, Math.min(140, e.clientY - cordStartY));
+    t3Line.style.height = `${180 + cordPull}px`;
+  });
+  window.addEventListener("pointerup", () => {
+    if (!cordDrag) return;
+    cordDrag = false;
+    t3Line.style.transition = "height 0.4s cubic-bezier(.16,1,.3,1)";
+    t3Line.style.height = "180px";
+    if (cordPull > 45) {
+      isLit = !isLit;
+      t3El.classList.toggle("lit", isLit);
+      t3Title.innerHTML = isLit ? "WELCOME TO<br>THE STUDIO." : "LIGHTS OFF.<br>PULL TO REVEAL.";
+      t3Sub.textContent = isLit ? "Pull again to switch back to dark mode" : "Grab the gold tassel on the right and pull down";
+    }
+  });
+
+  /* ================= THEME 4: SCRATCH-OFF FOIL ================= */
+  const sCanvas = document.getElementById("scratchCanvas");
+  const sCtx = sCanvas.getContext("2d");
+  let scratching = false;
+
+  function initScratchCanvas() {
+    sCanvas.width = innerWidth;
+    sCanvas.height = innerHeight;
+    sCtx.globalCompositeOperation = "source-over";
+    const grad = sCtx.createLinearGradient(0, 0, sCanvas.width, sCanvas.height);
+    grad.addColorStop(0, "#b8902a");
+    grad.addColorStop(0.5, "#f3d479");
+    grad.addColorStop(1, "#9c741a");
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+
+    sCtx.fillStyle = "rgba(15, 16, 20, 0.35)";
+    sCtx.font = "800 28px Inter, sans-serif";
+    sCtx.textAlign = "center";
+    sCtx.fillText("SCRATCH TO REVEAL", sCanvas.width / 2, sCanvas.height / 2);
+  }
+  function scratchAt(x, y) {
+    sCtx.globalCompositeOperation = "destination-out";
+    sCtx.beginPath();
+    sCtx.arc(x, y, 42, 0, Math.PI * 2);
+    sCtx.fill();
+  }
+  sCanvas.addEventListener("pointerdown", e => { scratching = true; scratchAt(e.clientX, e.clientY); });
+  sCanvas.addEventListener("pointermove", e => { if (scratching) scratchAt(e.clientX, e.clientY); });
+  window.addEventListener("pointerup", () => { scratching = false; });
+  document.getElementById("resetFoilBtn").addEventListener("click", initScratchCanvas);
+
+  /* ================= THEME 5: SPLIT-FLAP BOARD ================= */
+  const flapRow = document.getElementById("flapRow");
+  const FLAP_WORDS = ["BUILD BOLD", "FUTURE READY", "LIVE IN 3D", "ZERO LIMITS"];
+  const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
+  let flapIndex = 0;
+
+  function triggerFlap(idx) {
+    const target = FLAP_WORDS[idx % FLAP_WORDS.length];
+    flapRow.innerHTML = "";
+    [...target].forEach((ch, pos) => {
+      const cell = document.createElement("div");
+      cell.className = ch === " " ? "flap-char space" : "flap-char";
+      cell.textContent = ch === " " ? "" : "A";
+      flapRow.appendChild(cell);
+
+      if (ch !== " ") {
+        let flips = 0;
+        const maxFlips = 8 + pos * 2;
+        const iv = setInterval(() => {
+          cell.textContent = CHARS[Math.floor(Math.random() * (CHARS.length - 1))];
+          if (++flips >= maxFlips) {
+            clearInterval(iv);
+            cell.textContent = ch;
+          }
+        }, 45);
+      }
+    });
+  }
+
+  document.getElementById("flipNextBtn").addEventListener("click", () => {
+    flapIndex = (flapIndex + 1) % FLAP_WORDS.length;
+    triggerFlap(flapIndex);
+  });
+</script>
+</body>
+</html>
