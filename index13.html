@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Spatial Gaze AR Business Card – 25 Concepts</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:Inter,sans-serif;background:transparent!important;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.start-overlay{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 35%,#1d1614,#09090b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;transition:opacity .35s}
+.start-overlay.hidden{opacity:0;pointer-events:none}
+.start-overlay h2{font-size:1.55rem;font-weight:900;color:#f3d479}
+.start-overlay p{font-size:.86rem;color:#cfc6be;max-width:330px;line-height:1.5}
+.start-btn{padding:14px 30px;border-radius:99px;border:0;background:linear-gradient(135deg,#e86c45,#d4af37);color:#0f1014;font:inherit;font-size:.9rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.err-msg{font-size:.78rem;color:#ff7b7b;max-width:340px;min-height:18px}
+.gaze-reticle{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;width:22px;height:22px;border-radius:50%;border:2.5px solid #ff3b30;box-shadow:0 0 10px rgba(255,59,48,.75);pointer-events:none;transition:.18s;opacity:0}
+.gaze-reticle.visible{opacity:1}
+.gaze-reticle.aiming{transform:translate(-50%,-50%) scale(1.55);border-color:#39ff14;background:rgba(57,255,20,.22);box-shadow:0 0 16px rgba(57,255,20,.9)}
+.hud-top{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:rgba(14,15,19,.8);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);font-size:.74rem;font-weight:700;white-space:nowrap}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#ff3b30}
+.status-dot.locked{background:#39ff14;box-shadow:0 0 10px #39ff14}
+.hud-bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:25;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s}
+.hud-bottom.show{opacity:1;pointer-events:auto}
+.row{display:flex;gap:7px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(14,15,19,.84);color:#fff;font:inherit;font-size:.72rem;font-weight:800;backdrop-filter:blur(12px);cursor:pointer}
+.btn.active{border-color:#f3d479;background:rgba(255,255,255,.16)}
+.dot{width:9px;height:9px;border-radius:50%}
+#cname{min-width:150px;justify-content:center;color:#f3d479;font-family:"JetBrains Mono",monospace}
+</style>
+<script>
+window.DEMO_PROFILE={domain:"echocard.ai",email:"hello@echocard.ai",phone:"+91 98765 43210",categories:[
+{label:"Business",color:"#ff3b30",items:[
+{icon:"🏢",title:"ABOUT US",sub:"AR & AI for Retail",price:"SINCE 2020",bg:"#1b1412",fg:"#f3d479"},
+{icon:"📞",title:"CALL US",sub:"+91 98765 43210",price:"TAP TO CALL",bg:"#141d26",fg:"#4ecdc4"},
+{icon:"💬",title:"WHATSAPP",sub:"Chat & Order",price:"24/7",bg:"#0f2418",fg:"#34c759"},
+{icon:"✉️",title:"EMAIL",sub:"hello@echocard.ai",price:"REPLY IN 1 HR",bg:"#24121c",fg:"#ff75c3"},
+{icon:"📍",title:"VISIT US",sub:"Madurai, Tamil Nadu",price:"10AM - 8PM",bg:"#211610",fg:"#e86c45"}]},
+{label:"Services",color:"#34c759",items:[
+{icon:"💎",title:"JEWELS-AI",sub:"Virtual Try-On",price:"LIVE DEMO",bg:"#1b1412",fg:"#f3d479"},
+{icon:"🍽️",title:"LIVEDISH-AI",sub:"3D Table Menus",price:"HOSPITALITY",bg:"#141d26",fg:"#4ecdc4"},
+{icon:"🛍️",title:"ECHOCARD",sub:"AR Storefronts",price:"RETAIL",bg:"#24121c",fg:"#ff75c3"},
+{icon:"🍫",title:"CHOCO-AI",sub:"3D Packaging",price:"GIFTING",bg:"#211610",fg:"#e86c45"},
+{icon:"🛋️",title:"AIROOM",sub:"WebAR Spaces",price:"INTERIORS",bg:"#12211a",fg:"#39ff14"}]},
+{label:"Products",color:"#007aff",items:[
+{icon:"💍",title:"SOLITAIRE",sub:"22K Gold Ring",price:"₹48,500",bg:"#181512",fg:"#f3d479"},
+{icon:"📿",title:"CHOKER",sub:"Bridal Temple",price:"₹1,24,000",bg:"#1e1212",fg:"#e86c45"},
+{icon:"🍫",title:"TRUFFLES",sub:"Ooty Artisan",price:"₹850",bg:"#1d1410",fg:"#ffb347"},
+{icon:"🎂",title:"3D CAKE",sub:"Custom Bakery",price:"₹1,450",bg:"#1e1420",fg:"#ff75c3"},
+{icon:"🎁",title:"AR MAGNET",sub:"Video Memory",price:"₹499",bg:"#101c24",fg:"#4ecdc4"}]}]};
+
+/* ---------- texture helpers ---------- */
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function tex(c){const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t}
+function makeTextTex(text,w,h,fs,color,bg){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+  if(bg){rr(x,0,0,w,h,20);x.clip();x.fillStyle=bg;x.fillRect(0,0,w,h)}
+  x.fillStyle=color;x.font=`800 ${fs}px Inter,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(text,w/2,h/2);return tex(c)}
+function makePill(icon,label,value){const c=document.createElement("canvas");c.width=440;c.height=110;const x=c.getContext("2d");
+  rr(x,0,0,440,110,22);x.clip();x.fillStyle="rgba(18,20,26,.84)";x.fillRect(0,0,440,110);
+  x.strokeStyle="rgba(255,255,255,.35)";x.lineWidth=4;rr(x,2,2,436,106,20);x.stroke();
+  x.textAlign="left";x.textBaseline="middle";x.font="40px sans-serif";x.fillStyle="#f3d479";x.fillText(icon,24,56);
+  x.fillStyle="rgba(255,255,255,.65)";x.font="700 18px Inter,sans-serif";x.fillText(label,88,36);
+  x.fillStyle="#fff";x.font="800 24px JetBrains Mono,monospace";x.fillText(value,88,74);return tex(c)}
+function makeSlideTex(it){const w=380,h=260,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+  rr(x,0,0,w,h,18);x.clip();const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,it.bg);g.addColorStop(1,"#08080b");x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.strokeStyle=it.fg;x.lineWidth=5;rr(x,4,4,w-8,h-8,14);x.stroke();
+  x.textAlign="center";x.textBaseline="middle";
+  x.font="64px sans-serif";x.fillStyle="#fff";x.fillText(it.icon||"",w/2,64);
+  x.fillStyle=it.fg;x.font="900 32px Inter,sans-serif";x.fillText(it.title,w/2,128);
+  x.fillStyle="#fff";x.font="700 22px Inter,sans-serif";x.fillText(it.sub,w/2,170);
+  x.fillStyle=it.fg;rr(x,w*.18,194,w*.64,42,21);x.fill();x.fillStyle="#0f1014";x.font="900 18px JetBrains Mono,monospace";x.fillText(it.price,w/2,215);return tex(c)}
+function disposeGroup(g){while(g.children.length){const o=g.children[0];g.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(n.material.map)n.material.map.dispose();n.material.dispose()}})}}
+
+/* =====================================================================
+   25 ANIMATION CONCEPTS — each is [name, fn(card, i, n, t)]
+   (card = THREE.Mesh, i = index, n = count, t = seconds)
+   ===================================================================== */
+const TAU=Math.PI*2,S=Math.sin,C=Math.cos,PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const Z=new THREE.Vector3(0,0,1),FACES=[[0,0,1],[1,0,0],[0,0,-1],[-1,0,0],[0,1,0]];
+const CONCEPTS=[
+["Orbit Ring",(c,i,n,t)=>{const a=i/n*TAU+t*.7;c.position.set(C(a)*.5,0,S(a)*.5);c.rotation.y=PI/2-a}],
+["DNA Helix",(c,i,n,t)=>{const a=i*1.25+t*1.2;c.position.set(C(a)*.33,(i/n-.5)*.65+S(t)*.04,S(a)*.33);c.rotation.y=PI/2-a;c.scale.setScalar(.7)}],
+["Solar System",(c,i,n,t)=>{const r=.2+i*.1,a=t*(1.7-i*.28)+i*2;c.position.set(C(a)*r,S(t+i)*.03,S(a)*r);c.scale.setScalar(.5)}],
+["Peacock Fan",(c,i,n,t)=>{const a=(i-(n-1)/2)*(.45+.25*S(t*1.2));c.position.set(S(a)*.26,C(a)*.26,i*.004);c.rotation.z=-a;c.scale.setScalar(.8)}],
+["Waterfall",(c,i,n,t)=>{const f=(t*.22+i/n)%1;c.position.set(S(i*2)*.06,.35-f*.8,0);c.scale.setScalar(S(f*PI)*.9+.01)}],
+["Tornado",(c,i,n,t)=>{const f=(i/n+t*.12)%1,a=t*3+i*1.3;c.position.set(C(a)*(.08+f*.4),f*.65-.2,S(a)*(.08+f*.4));c.rotation.y=PI/2-a;c.scale.setScalar(.45+f*.4)}],
+["Spin Cube",(c,i,n,t)=>{const v=new THREE.Vector3(...FACES[i%5]),e=new THREE.Euler(t*.6,t*.9,0);c.position.copy(v).multiplyScalar(.17).applyEuler(e);c.quaternion.setFromEuler(e).multiply(new THREE.Quaternion().setFromUnitVectors(Z,v));c.scale.setScalar(.55)}],
+["Newton's Cradle",(c,i,n,t)=>{const s=S(t*3),a=i==0?-Math.max(0,s)*.7:i==n-1?Math.max(0,-s)*.7:0;c.position.set((i-(n-1)/2)*.16+S(a)*.3,.18-C(a)*.3,0);c.rotation.z=-a;c.scale.setScalar(.5)}],
+["Flip Book",(c,i,n,t)=>{const p=(t*.9)%(n+1),f=cl(p-i,0,1),a=f*f*(3-2*f)*PI;c.position.set(-.15+.15*C(a),0,.15*S(a)-i*.004);c.rotation.y=-a}],
+["Galaxy Arms",(c,i,n,t)=>{const r=.15+i*.09,a=i*1.2+t*.9/(r*3+.5);c.position.set(C(a)*r,S(i)*.05,S(a)*r);c.rotation.y=PI/2-a;c.scale.setScalar(.5)}],
+["Ferris Wheel",(c,i,n,t)=>{const a=i/n*TAU+t*.6;c.position.set(C(a)*.38,S(a)*.38,0);c.scale.setScalar(.6)}],
+["Butterfly",(c,i,n,t)=>{const s=i%2?1:-1,a=.3+.9*Math.abs(S(t*3));c.position.set(s*C(a)*.16,(Math.floor(i/2)-1)*.12,S(a)*.16);c.rotation.y=-s*a;c.scale.setScalar(.5)}],
+["Domino Fall",(c,i,n,t)=>{const a=cl((t%(n+2))-i,0,1)*1.4;c.position.set((i-(n-1)/2)*.18+S(a)*.1,C(a)*.1,0);c.rotation.z=-a;c.scale.setScalar(.45)}],
+["Pop-Up Stairs",(c,i,n,t)=>{const p=.5+.5*S(t*2-i*.6);c.position.set((i-2)*.13,(i-2)*.09+p*.05,i*.05);c.scale.setScalar(.3+.4*p)}],
+["Bouncy Balls",(c,i,n,t)=>{const b=Math.abs(S(t*3+i*.9));c.position.set((i-2)*.17,b*.35-.1,0);c.scale.set(.5+.1*(1-b),.5-.1*(1-b),1)}],
+["Lissajous Swarm",(c,i,n,t)=>{c.position.set(S(t*.9+i*1.3)*.4,S(t*1.3+i)*.2,C(t*.7+i*2)*.3);c.rotation.y=S(t+i)*.6;c.scale.setScalar(.55)}],
+["Firework Burst",(c,i,n,t)=>{const k=(t*.4)%1,d=S(k*PI)*.5,a=i/n*TAU;c.position.set(C(a)*d,S(a)*d*.7,0);c.rotation.z=k*TAU*2;c.scale.setScalar(.2+.5*S(k*PI))}],
+["Hologram Stack",(c,i,n,t)=>{c.position.set(0,(i-2)*.1,0);c.rotation.set(-1.15,t*.5+i*.3,0);c.scale.setScalar(.6+.08*S(t*3-i))}],
+["Wave Carpet",(c,i,n,t)=>{const p=t*3+i*.9;c.position.set((i-2)*.17,S(p)*.12,C(p)*.05);c.rotation.z=C(p)*.4;c.scale.setScalar(.55)}],
+["Heartbeat Ring",(c,i,n,t)=>{const a=i/n*TAU,p=1+.35*Math.pow(Math.max(0,S(t*4-i*.4)),4);c.position.set(C(a)*.4*p,S(a)*.4*p,0);c.scale.setScalar(.45*p)}],
+["Origami Fold",(c,i,n,t)=>{const a=.9*S(t*1.5),s=i%2?1:-1;c.position.set((i-2)*.14*C(a),0,s*.05*S(a)*2);c.rotation.y=s*a;c.scale.setScalar(.5)}],
+["Pinwheel",(c,i,n,t)=>{const a=t*2+i/n*TAU;c.position.set(C(a)*.28,S(a)*.28,0);c.rotation.z=a;c.scale.setScalar(.5)}],
+["Slot Reel",(c,i,n,t)=>{const k=(t%4)/4,a=i/n*TAU+(1-Math.pow(1-k,3))*TAU*3;c.position.set(0,S(a)*.38,C(a)*.38);c.rotation.x=-a;c.scale.setScalar(.55)}],
+["Moon Orbits",(c,i,n,t)=>{const a=t*(1+i*.3)+i;c.position.set(C(a)*.45,S(a)*.15*C(i),S(a)*.3);c.scale.setScalar(.4+.2*S(a))}],
+["Infinity Loop",(c,i,n,t)=>{const a=t*.8+i/n*TAU;c.position.set(C(a)*.45,S(a)*C(a)*.35,S(a)*.15);c.rotation.y=-C(a)*.4;c.scale.setScalar(.5)}]
+];
+
+/* ===================== A-FRAME COMPONENT ===================== */
+window.SPATIAL_AR={visible:false,cat:-1,concept:0,auto:true,instance:null};
+AFRAME.registerComponent("spatial-gaze-card",{
+init(){
+  const P=DEMO_PROFILE;this.root=new THREE.Group();this.el.object3D.add(this.root);
+  this.ray=new THREE.Raycaster();this.v0=new THREE.Vector2(0,0);this.gT=-1;this.gTime=0;this.t=0;this.age=0;this.autoT=0;this.cards=[];
+  const M=THREE.MeshBasicMaterial;
+  this.emblem=new THREE.Group();this.emblem.position.set(0,.38,.14);
+  const rg=new THREE.TorusGeometry(.08,.018,12,32),rm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25,metalness:.2});
+  const r1=new THREE.Mesh(rg,rm),r2=r1.clone();r1.position.x=-.1;r2.position.x=.1;this.emblem.add(r1,r2);this.root.add(this.emblem);
+  const dm=new THREE.Mesh(new THREE.PlaneGeometry(.95,.18),new M({map:makeTextTex(P.domain,512,96,52,"#fff"),transparent:true}));dm.position.set(0,.02,.1);this.root.add(dm);
+  [["✉️","EMAIL",P.email,-.22],["📞","PHONE / WA",P.phone,-.39]].forEach(a=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.56,.14),new M({map:makePill(a[0],a[1],a[2]),transparent:true}));m.position.set(-.36,a[3],.12);this.root.add(m)});
+  this.spheres=[];
+  P.categories.forEach((cat,i)=>{const col=new THREE.Color(cat.color);
+    const sp=new THREE.Mesh(new THREE.SphereGeometry(.072,24,24),new THREE.MeshStandardMaterial({color:col,metalness:.35,roughness:.2,emissive:col,emissiveIntensity:.22}));
+    const sx=.12+i*.2;sp.position.set(sx,-.26,.14);sp.userData.i=i;
+    const l=new THREE.Mesh(new THREE.PlaneGeometry(.22,.065),new M({map:makeTextTex(cat.label,220,64,30,"#fff","rgba(0,0,0,.55)"),transparent:true}));l.position.set(sx,-.39,.12);
+    this.root.add(sp,l);this.spheres.push(sp)});
+  this.pivot=new THREE.Group();this.pivot.position.set(0,.6,.26);this.root.add(this.pivot);
+  window.SPATIAL_AR.instance=this;
+},
+activateCategory(idx){
+  const S_=window.SPATIAL_AR;if(S_.cat===idx)return;S_.cat=idx;disposeGroup(this.pivot);this.cards=[];
+  DEMO_PROFILE.categories[idx].items.forEach(it=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.205),new THREE.MeshBasicMaterial({map:makeSlideTex(it),side:THREE.DoubleSide}));
+    this.pivot.add(m);this.cards.push(m)});
+  this.age=0;
+  document.querySelectorAll(".orb").forEach((b,i)=>b.classList.toggle("active",i===idx));
+},
+setConcept(k){const S_=window.SPATIAL_AR;S_.concept=(k+CONCEPTS.length)%CONCEPTS.length;this.age=0;this.autoT=0;
+  document.getElementById("cname").textContent=(S_.concept+1)+"/"+CONCEPTS.length+" · "+CONCEPTS[S_.concept][0]},
+tick(time,delta){
+  const S_=window.SPATIAL_AR;if(!S_.visible)return;
+  const dt=Math.min((delta||16)/1000,.05);this.t+=dt;this.age+=dt;
+  this.emblem.position.z=.14+S(this.t*2.2)*.02;this.emblem.rotation.y=S(this.t*1.1)*.2;
+  if(S_.auto&&(this.autoT+=dt)>7)this.setConcept(S_.concept+1);
+  const fn=CONCEPTS[S_.concept][1],n=this.cards.length,k=cl(this.age/.7,0,1),ease=1-Math.pow(1-k,3);
+  this.cards.forEach((c,i)=>{c.rotation.set(0,0,0);c.scale.set(1,1,1);c.position.set(0,0,0);fn(c,i,n,this.t);c.scale.multiplyScalar(ease)});
+  this.spheres.forEach((sp,i)=>{const tg=i===S_.cat?1.28:1;sp.scale.setScalar(sp.scale.x+(tg-sp.scale.x)*.14)});
+  const cam=this.el.sceneEl.camera;
+  if(cam){this.ray.setFromCamera(this.v0,cam);const h=this.ray.intersectObjects(this.spheres,false),ret=document.getElementById("gazeReticle");
+    if(h.length){const hi=h[0].object.userData.i;ret.classList.add("aiming");
+      if(this.gT===hi){if((this.gTime+=dt)>=.45){this.activateCategory(hi);this.gTime=0}}else{this.gT=hi;this.gTime=0}}
+    else{ret.classList.remove("aiming");this.gT=-1;this.gTime=0}}
+}});
+</script>
+</head>
+<body>
+<div class="start-overlay" id="startOverlay">
+  <h2>Spatial Gaze AR Card</h2>
+  <p>Scan your business card. Aim the red ring at a sphere: Business info, Services or Products. 25 animation concepts auto-cycle — or use ◀ ▶.</p>
+  <button class="start-btn" id="startArBtn">Start AR Camera</button>
+  <div class="err-msg" id="errMsg"></div>
+</div>
+<div class="gaze-reticle" id="gazeReticle"></div>
+<div class="hud-top"><span class="status-dot" id="statusDot"></span><span id="statusText">Waiting to start…</span></div>
+<div class="hud-bottom" id="hudBottom">
+  <div class="row"><button class="btn" id="prev">◀</button><span class="btn" id="cname">1/25 · Orbit Ring</span><button class="btn" id="next">▶</button><button class="btn active" id="auto">Auto</button></div>
+  <div class="row">
+    <button class="btn orb" data-i="0"><span class="dot" style="background:#ff3b30"></span>Business</button>
+    <button class="btn orb" data-i="1"><span class="dot" style="background:#34c759"></span>Services</button>
+    <button class="btn orb" data-i="2"><span class="dot" style="background:#007aff"></span>Products</button>
+  </div>
+</div>
+<a-scene id="arScene" mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;" color-space="sRGB" renderer="colorManagement: true, antialias: true, alpha: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-light type="ambient" intensity="0.9"></a-light>
+  <a-light type="directional" position="1 2 3" intensity="1.2"></a-light>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-entity id="arTarget" mindar-image-target="targetIndex: 0"><a-entity spatial-gaze-card></a-entity></a-entity>
+</a-scene>
+<script>
+const $=id=>document.getElementById(id),sceneEl=$("arScene"),inst=()=>SPATIAL_AR.instance;
+document.querySelectorAll(".orb").forEach(b=>b.onclick=()=>inst()&&inst().activateCategory(+b.dataset.i));
+$("prev").onclick=()=>{SPATIAL_AR.auto=false;$("auto").classList.remove("active");inst().setConcept(SPATIAL_AR.concept-1)};
+$("next").onclick=()=>{SPATIAL_AR.auto=false;$("auto").classList.remove("active");inst().setConcept(SPATIAL_AR.concept+1)};
+$("auto").onclick=e=>{SPATIAL_AR.auto=!SPATIAL_AR.auto;e.currentTarget.classList.toggle("active",SPATIAL_AR.auto)};
+$("startArBtn").onclick=async()=>{
+  const b=$("startArBtn");$("errMsg").textContent="";b.textContent="Starting Camera…";b.disabled=true;
+  try{const r=await fetch("./targets.mind",{method:"HEAD"});if(!r.ok)throw 0}catch(e){$("errMsg").textContent="Error: ./targets.mind not found in this folder.";b.textContent="Retry AR Camera";b.disabled=false;return}
+  try{await sceneEl.systems["mindar-image-system"].start()}catch(e){$("errMsg").textContent="Camera error: "+(e.message||"Check HTTPS & camera permissions.");b.textContent="Retry AR Camera";b.disabled=false}};
+sceneEl.addEventListener("arReady",()=>{$("startOverlay").classList.add("hidden");$("gazeReticle").classList.add("visible");$("statusText").textContent="Point camera at business card"});
+sceneEl.addEventListener("arError",()=>{$("errMsg").textContent="AR failed to start. Open over HTTPS in Chrome/Safari.";$("startArBtn").textContent="Retry AR Camera";$("startArBtn").disabled=false});
+$("arTarget").addEventListener("targetFound",()=>{
+  SPATIAL_AR.visible=true;$("statusDot").classList.add("locked");$("statusText").textContent="Aim red ring at a sphere";$("hudBottom").classList.add("show");
+  const i=inst();if(i&&SPATIAL_AR.cat<0){i.activateCategory(0);i.setConcept(0)}});
+$("arTarget").addEventListener("targetLost",()=>{SPATIAL_AR.visible=false;$("statusDot").classList.remove("locked");$("statusText").textContent="Point camera at business card";$("gazeReticle").classList.remove("aiming")});
+</script>
+</body>
+</html>
