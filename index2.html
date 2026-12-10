@@ -14,8 +14,31 @@
   html, body {
     width: 100%; height: 100%; overflow: hidden;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #000; color: #fff;
+    background: transparent !important;
+    color: #fff;
     touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: radial-gradient(circle at 50% 35%, #24100a, #0b0605);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-size: 1.5rem; font-weight: 900; color: #f3d479; }
+  .start-overlay p { font-size: 0.88rem; color: #dcb9ae; max-width: 320px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 28px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #110d0c; font: inherit; font-size: 0.92rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(232, 108, 69, 0.4);
+  }
+  .err-msg {
+    font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px;
   }
 
   /* Top Status HUD */
@@ -26,33 +49,26 @@
     background: rgba(15, 16, 20, 0.78);
     border: 1px solid rgba(212, 175, 55, 0.35);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em;
-    white-space: nowrap;
+    font-size: 0.78rem; font-weight: 700; white-space: nowrap;
   }
   .status-dot {
     width: 8px; height: 8px; border-radius: 50%;
     background: #e86c45; box-shadow: 0 0 10px #e86c45;
-    transition: background 0.3s, box-shadow 0.3s;
   }
-  .status-dot.locked {
-    background: #39ff14; box-shadow: 0 0 12px #39ff14;
-  }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 12px #39ff14; }
 
   /* Bottom Controls */
   .hud-bottom {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     z-index: 20; display: flex; align-items: center; gap: 10px;
-    max-width: calc(100vw - 24px);
   }
   .ctrl-btn {
     padding: 10px 18px; border-radius: 99px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     background: rgba(15, 16, 20, 0.82); color: #fff;
-    font: inherit; font-size: 0.76rem; font-weight: 800;
+    font: inherit; font-size: 0.75rem; font-weight: 800;
     letter-spacing: 0.04em; text-transform: uppercase;
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    cursor: pointer; white-space: nowrap;
-    transition: all 0.25s ease;
+    backdrop-filter: blur(12px); cursor: pointer; white-space: nowrap;
   }
   .ctrl-btn.active {
     background: linear-gradient(135deg, #e86c45, #d4af37);
@@ -68,66 +84,17 @@
   .scan-guide.hidden { opacity: 0; }
   .scan-box {
     width: min(74vw, 310px); aspect-ratio: 1.6 / 1;
-    border: 2px dashed rgba(243, 212, 121, 0.75);
+    border: 2px dashed rgba(243, 212, 121, 0.8);
     border-radius: 18px;
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.32);
     display: grid; place-items: center;
     font-size: 0.8rem; font-weight: 700; color: #f3d479;
-    text-align: center; padding: 16px;
+    background: rgba(0, 0, 0, 0.12);
   }
 </style>
-</head>
-<body>
-
-  <!-- Top HUD -->
-  <div class="hud-top">
-    <span class="status-dot" id="statusDot"></span>
-    <span id="statusText">Point camera at target card</span>
-  </div>
-
-  <!-- Scanning Frame -->
-  <div class="scan-guide" id="scanGuide">
-    <div class="scan-box">Align card inside frame</div>
-  </div>
-
-  <!-- Bottom Interactive Controls -->
-  <div class="hud-bottom">
-    <button class="ctrl-btn active" id="btnAuto">Auto Swing</button>
-    <button class="ctrl-btn" id="btnTilt">Tilt Mode: Off</button>
-  </div>
-
-  <!-- Hidden Offscreen Canvas for Live AR Texture -->
-  <canvas id="arPendulumCanvas" width="1024" height="640" style="display:none"></canvas>
-
-  <!-- MindAR + A-Frame Scene -->
-  <!--
-    Replace imageTargetSrc with your own compiled "./targets.mind" file.
-    Default uses MindAR's hosted business card target for instant testing.
-  -->
-  <a-scene
-    mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-target/assets/card-example/card.mind; filterMinCF: 0.0005; filterBeta: 0.01;"
-    color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true"
-    vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false">
-
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
-      <!-- Floating Pendulum Reveal Plane (matches 1.6:1 business card ratio) -->
-      <a-plane
-        id="pendulumPlane"
-        position="0 0 0.02"
-        width="1.05"
-        height="0.656"
-        pendulum-ar-canvas>
-      </a-plane>
-    </a-entity>
-  </a-scene>
 
 <script>
-  /* ================= CUSTOMIZE YOUR AR CARD COPY HERE ================= */
-  const CONFIG = {
+  /* ================= CUSTOMIZE YOUR AR CARD COPY ================= */
+  window.AR_CONFIG = {
     bgTop: "#e86c45",
     bgBot: "#d95a33",
     darkInk: "#171211",
@@ -139,8 +106,7 @@
     footerLine: "CHIEF MARKETING OFFICER  ·  SAAS GROWTH"
   };
 
-  /* ================= INTERACTION STATE ================= */
-  const arState = {
+  window.AR_STATE = {
     visible: false,
     autoSwing: true,
     tiltMode: false,
@@ -150,13 +116,6 @@
     tiltTarget: 0
   };
 
-  const statusDot = document.getElementById("statusDot");
-  const statusText = document.getElementById("statusText");
-  const scanGuide = document.getElementById("scanGuide");
-  const btnAuto = document.getElementById("btnAuto");
-  const btnTilt = document.getElementById("btnTilt");
-
-  /* ================= HELPER: ROUNDED RECT ================= */
   function roundRectPath(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -171,44 +130,53 @@
     ctx.closePath();
   }
 
-  /* ================= A-FRAME COMPONENT ================= */
+  /* Registered in <head> BEFORE <a-scene> mounts */
   AFRAME.registerComponent("pendulum-ar-canvas", {
     init() {
-      this.canvas = document.getElementById("arPendulumCanvas");
+      this.canvas = document.createElement("canvas");
+      this.canvas.width = 1024;
+      this.canvas.height = 640;
       this.ctx = this.canvas.getContext("2d");
-      this.W = this.canvas.width;
-      this.H = this.canvas.height;
+      this.W = 1024;
+      this.H = 640;
       this.pivotX = this.W * 0.5;
       this.pivotY = -this.H * 0.82;
       this.ropeLen = -this.pivotY + this.H * 0.72;
 
       this.texture = new THREE.CanvasTexture(this.canvas);
-      this.texture.colorSpace = THREE.SRGBColorSpace;
       this.texture.minFilter = THREE.LinearFilter;
       this.texture.magFilter = THREE.LinearFilter;
+      this.materialApplied = false;
 
-      const mesh = this.el.getObject3D("mesh");
-      if (mesh) {
+      this.applyMaterial = () => {
+        const mesh = this.el.getObject3D("mesh");
+        if (!mesh || this.materialApplied) return;
         mesh.material = new THREE.MeshBasicMaterial({
           map: this.texture,
           transparent: true
         });
-      }
+        this.materialApplied = true;
+      };
 
+      this.el.addEventListener("object3dset", this.applyMaterial);
+      this.applyMaterial();
       this.drawFrame();
+      this.texture.needsUpdate = true;
     },
 
     tick(time, timeDelta) {
-      if (!arState.visible) return;
-      const dt = Math.min((timeDelta || 16) / 1000, 0.05);
+      if (!this.materialApplied) this.applyMaterial();
+      if (!window.AR_STATE.visible) return;
 
-      if (!arState.dragging) {
-        if (arState.tiltMode) {
-          arState.angle += (arState.tiltTarget - arState.angle) * Math.min(1, dt * 10);
-        } else if (arState.autoSwing) {
-          arState.autoTime += dt * 1.5;
-          const target = Math.sin(arState.autoTime) * 0.38;
-          arState.angle += (target - arState.angle) * Math.min(1, dt * 8);
+      const dt = Math.min((timeDelta || 16) / 1000, 0.05);
+      const st = window.AR_STATE;
+
+      if (!st.dragging) {
+        if (st.tiltMode) {
+          st.angle += (st.tiltTarget - st.angle) * Math.min(1, dt * 10);
+        } else if (st.autoSwing) {
+          st.autoTime += dt * 1.5;
+          st.angle += (Math.sin(st.autoTime) * 0.38 - st.angle) * Math.min(1, dt * 8);
         }
       }
 
@@ -217,128 +185,246 @@
     },
 
     drawFrame() {
-      const ctx = this.ctx;
-      const W = this.W, H = this.H;
+      const ctx = this.ctx, W = this.W, H = this.H;
+      const C = window.AR_CONFIG, ang = window.AR_STATE.angle;
       const px = this.pivotX, py = this.pivotY;
-      const tanA = Math.tan(arState.angle);
+      const tanA = Math.tan(ang);
       const xTop = px + (0 - py) * tanA;
       const xBot = px + (H - py) * tanA;
 
       ctx.clearRect(0, 0, W, H);
-
-      // Rounded AR Card Clip
       ctx.save();
       roundRectPath(ctx, 0, 0, W, H, 36);
       ctx.clip();
 
-      // Background Gradient
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, CONFIG.bgTop);
-      grad.addColorStop(1, CONFIG.bgBot);
+      grad.addColorStop(0, C.bgTop);
+      grad.addColorStop(1, C.bgBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Top Brand & Footer
       ctx.fillStyle = "rgba(23,18,17,0.75)";
       ctx.font = "800 22px Inter, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText("■  " + CONFIG.topBrand, 44, 36);
+      ctx.fillText("■  " + C.topBrand, 44, 36);
 
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       ctx.font = "700 18px Inter, sans-serif";
-      ctx.fillText(CONFIG.footerLine, W / 2, H - 30);
+      ctx.fillText(C.footerLine, W / 2, H - 30);
 
-      // LAYER 1 (Right of string): Dark Stacked Headline
+      // Right side (Dark Text)
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(xTop, 0);
-      ctx.lineTo(W + 200, 0);
-      ctx.lineTo(W + 200, H);
-      ctx.lineTo(xBot, H);
+      ctx.moveTo(xTop, 0); ctx.lineTo(W + 200, 0); ctx.lineTo(W + 200, H); ctx.lineTo(xBot, H);
       ctx.closePath();
       ctx.clip();
-
-      ctx.fillStyle = CONFIG.darkInk;
+      ctx.fillStyle = C.darkInk;
       ctx.font = "900 84px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const lineH = 78;
-      const startY = H / 2 - ((CONFIG.darkLines.length - 1) * lineH) / 2;
-      CONFIG.darkLines.forEach((line, i) => {
-        ctx.fillText(line, W / 2, startY + i * lineH);
-      });
+      const startY = H / 2 - ((C.darkLines.length - 1) * lineH) / 2;
+      C.darkLines.forEach((line, i) => ctx.fillText(line, W / 2, startY + i * lineH));
       ctx.restore();
 
-      // LAYER 2 (Left of string): Crisp White Headline
+      // Left side (White Text)
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(-200, 0);
-      ctx.lineTo(xTop, 0);
-      ctx.lineTo(xBot, H);
-      ctx.lineTo(-200, H);
+      ctx.moveTo(-200, 0); ctx.lineTo(xTop, 0); ctx.lineTo(xBot, H); ctx.lineTo(-200, H);
       ctx.closePath();
       ctx.clip();
-
-      ctx.fillStyle = CONFIG.lightInk;
+      ctx.fillStyle = C.lightInk;
       ctx.font = "900 96px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(CONFIG.lightText, W / 2, H / 2);
+      ctx.fillText(C.lightText, W / 2, H / 2);
       ctx.restore();
 
-      // Pendulum String
-      const bobX = px + this.ropeLen * Math.sin(arState.angle);
-      const bobY = py + this.ropeLen * Math.cos(arState.angle);
-
+      // String
+      const bobX = px + this.ropeLen * Math.sin(ang);
+      const bobY = py + this.ropeLen * Math.cos(ang);
       ctx.beginPath();
-      ctx.moveTo(xTop, 0);
-      ctx.lineTo(bobX, bobY);
-      ctx.strokeStyle = CONFIG.darkInk;
-      ctx.lineWidth = 4;
-      ctx.stroke();
+      ctx.moveTo(xTop, 0); ctx.lineTo(bobX, bobY);
+      ctx.strokeStyle = C.darkInk; ctx.lineWidth = 4; ctx.stroke();
 
-      // Hanging Badge
+      // Badge
       ctx.save();
       ctx.translate(bobX, bobY);
-      ctx.rotate(-arState.angle);
+      ctx.rotate(-ang);
       ctx.shadowColor = "rgba(0,0,0,0.4)";
-      ctx.shadowBlur = 24;
-      ctx.shadowOffsetY = 12;
-
+      ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
       const bSize = 98;
       const bGrad = ctx.createLinearGradient(-bSize/2, -bSize/2, bSize/2, bSize/2);
-      bGrad.addColorStop(0, "#2b211e");
-      bGrad.addColorStop(1, "#110d0c");
+      bGrad.addColorStop(0, "#2b211e"); bGrad.addColorStop(1, "#110d0c");
       ctx.fillStyle = bGrad;
       roundRectPath(ctx, -bSize/2, -bSize/2, bSize, bSize, 22);
       ctx.fill();
-
       ctx.shadowColor = "transparent";
       ctx.fillStyle = "#e9744d";
       ctx.font = "900 34px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(CONFIG.badgeText, 0, 2);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(C.badgeText, 0, 2);
       ctx.restore();
 
-      // Subtle Card Border
       ctx.strokeStyle = "rgba(255,248,245,0.28)";
       ctx.lineWidth = 4;
       roundRectPath(ctx, 2, 2, W - 4, H - 4, 36);
       ctx.stroke();
-
       ctx.restore();
     }
   });
+</script>
+</head>
+<body>
 
-  /* ================= TARGET TRACKING EVENTS ================= */
+  <!-- Start Screen (Triggers Camera Permission Reliably) -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>Pendulum Reveal AR</h2>
+    <p>Tap below to open your camera and point it at your target card.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Scanning Frame -->
+  <div class="scan-guide hidden" id="scanGuide">
+    <div class="scan-box">Align card inside frame</div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <div class="hud-bottom">
+    <button class="ctrl-btn active" id="btnAuto">Auto Swing</button>
+    <button class="ctrl-btn" id="btnTilt">Tilt: Off</button>
+  </div>
+
+  <!-- MindAR + A-Frame Scene (autoStart: false so Start button triggers it cleanly) -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-plane position="0 0 0.02" width="1.05" height="0.656" pendulum-ar-canvas></a-plane>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const scanGuide = document.getElementById("scanGuide");
+  const btnAuto = document.getElementById("btnAuto");
+  const btnTilt = document.getElementById("btnTilt");
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    // 1. Verify targets.mind exists before launching MindAR
+    try {
+      const check = await fetch("./targets.mind", { method: "HEAD" });
+      if (!check.ok) throw new Error("targets.mind not found (HTTP " + check.status + ")");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind could not be loaded. Make sure it is in the same folder and served over HTTPS.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    // 2. Start MindAR system
+    try {
+      const arSystem = sceneEl.systems["mindar-image-system"];
+      await arSystem.start();
+    } catch (e) {
+      errMsg.textContent = "Camera failed to open: " + (e.message || "Check browser camera permissions & HTTPS.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    scanGuide.classList.remove("hidden");
+    statusText.textContent = "Point camera at target card";
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR Engine failed to start. Open in Chrome/Safari (not WhatsApp/Instagram in-app browser) over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
   const arTarget = document.getElementById("arTarget");
   arTarget.addEventListener("targetFound", () => {
-    arState.visible = true;
+    window.AR_STATE.visible = true;
     statusDot.classList.add("locked");
-    statusText.textContent = "AR Locked — Swipe screen to swing";
+    statusText.textContent = "AR Locked — Swipe to swing";
     scanGuide.classList.add("hidden");
   });
-  arTarget.add
+  arTarget.addEventListener("targetLost", () => {
+    window.AR_STATE.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at target card";
+    scanGuide.classList.remove("hidden");
+  });
+
+  // Touch drag to swing
+  window.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    window.AR_STATE.dragging = true;
+  });
+  window.addEventListener("pointermove", e => {
+    if (!window.AR_STATE.dragging) return;
+    const norm = (e.clientX / innerWidth) * 2 - 1;
+    window.AR_STATE.angle = Math.max(-0.46, Math.min(0.46, norm * 0.46));
+  });
+  window.addEventListener("pointerup", () => {
+    if (!window.AR_STATE.dragging) return;
+    window.AR_STATE.dragging = false;
+    window.AR_STATE.autoTime = Math.asin(Math.max(-1, Math.min(1, window.AR_STATE.angle / 0.38)));
+  });
+
+  btnAuto.addEventListener("click", () => {
+    window.AR_STATE.autoSwing = !window.AR_STATE.autoSwing;
+    btnAuto.classList.toggle("active", window.AR_STATE.autoSwing);
+    btnAuto.textContent = window.AR_STATE.autoSwing ? "Auto Swing" : "Manual Only";
+  });
+
+  function handleOrientation(e) {
+    if (!window.AR_STATE.tiltMode || e.gamma === null) return;
+    const clamped = Math.max(-35, Math.min(35, e.gamma));
+    window.AR_STATE.tiltTarget = (clamped / 35) * 0.44;
+  }
+
+  btnTilt.addEventListener("click", async () => {
+    if (!window.AR_STATE.tiltMode && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== "granted") return;
+      } catch (_) { return; }
+    }
+    window.AR_STATE.tiltMode = !window.AR_STATE.tiltMode;
+    btnTilt.classList.toggle("active", window.AR_STATE.tiltMode);
+    btnTilt.textContent = window.AR_STATE.tiltMode ? "Tilt: On" : "Tilt: Off";
+    if (window.AR_STATE.tiltMode) window.addEventListener("deviceorientation", handleOrientation);
+    else window.removeEventListener("deviceorientation", handleOrientation);
+  });
+</script>
+</body>
+</html>
