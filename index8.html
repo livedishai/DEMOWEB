@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Spatial Gaze AR Business Card</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 35%, #1d1614, #09090b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-size: 1.55rem; font-weight: 900; color: #f3d479; }
+  .start-overlay p { font-size: 0.86rem; color: #cfc6be; max-width: 330px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 30px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #0f1014; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(232, 108, 69, 0.38);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Center Gaze Reticle (Always centered on screen) */
+  .gaze-reticle {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 30; width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2.5px solid #ff3b30;
+    box-shadow: 0 0 10px rgba(255, 59, 48, 0.75);
+    pointer-events: none;
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    opacity: 0;
+  }
+  .gaze-reticle.visible { opacity: 1; }
+  .gaze-reticle.aiming {
+    transform: translate(-50%, -50%) scale(1.55);
+    border-color: #39ff14;
+    background: rgba(57, 255, 20, 0.22);
+    box-shadow: 0 0 16px rgba(57, 255, 20, 0.9);
+  }
+
+  /* Top Status HUD */
+  .hud-top {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 10px #39ff14; }
+
+  /* Bottom Quick-Tap Fallback (in case user prefers tapping instead of aiming) */
+  .hud-bottom {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .hud-bottom.show { opacity: 1; pointer-events: auto; }
+  .orb-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(14, 15, 19, 0.84); color: #fff;
+    font: inherit; font-size: 0.72rem; font-weight: 800;
+    backdrop-filter: blur(12px); cursor: pointer;
+  }
+  .orb-btn .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .orb-btn.active { border-color: #f3d479; background: rgba(255,255,255,0.16); }
+</style>
+
+<script>
+  /* =====================================================================
+     CUSTOMIZE YOUR BUSINESS & 3 CAROUSEL CATEGORIES HERE
+     ===================================================================== */
+  window.DEMO_PROFILE = {
+    domain: "echocard.ai",
+    email: "hello@echocard.ai",
+    phone: "+91 98765 43210",
+    categories: [
+      {
+        id: "catalog",
+        label: "Catalog",
+        color: "#ff3b30", // Red sphere
+        style: "curved",  // Curved panoramic product screens
+        items: [
+          { title: "JEWELS-AI", sub: "Virtual Try-On", price: "LIVE DEMO", bg: "#1b1412", fg: "#f3d479" },
+          { title: "LIVEDISH-AI", sub: "3D Table Menus", price: "HOSPITALITY", bg: "#141d26", fg: "#4ecdc4" },
+          { title: "ECHOCARD", sub: "AR Storefronts", price: "RETAIL", bg: "#24121c", fg: "#ff75c3" },
+          { title: "CHOCO-AI", sub: "3D Packaging", price: "GIFTING", bg: "#211610", fg: "#e86c45" },
+          { title: "AIROOM", sub: "WebAR Spaces", price: "INTERIORS", bg: "#12211a", fg: "#39ff14" }
+        ]
+      },
+      {
+        id: "mobile",
+        label: "Mobile Apps",
+        color: "#34c759", // Green sphere
+        style: "phones",  // Ring of 3D smartphone mockups
+        items: [
+          { title: "SCAN & SHOP", sub: "Instant WebAR", price: "NO APP", bg: "#0f2418", fg: "#34c759" },
+          { title: "WHATSAPP", sub: "1-Tap Ordering", price: "DIRECT", bg: "#121a26", fg: "#00f0ff" },
+          { title: "3D VIEWER", sub: "GLB & USDZ", price: "IOS + AND", bg: "#241510", fg: "#f3d479" },
+          { title: "LIVE TRACK", sub: "Table Status", price: "REALTIME", bg: "#1e1226", fg: "#a29bfe" },
+          { title: "AI AGENT", sub: "Voice Booking", price: "24/7", bg: "#261218", fg: "#ff6b9d" }
+        ]
+      },
+      {
+        id: "gallery",
+        label: "Products",
+        color: "#007aff", // Blue sphere
+        style: "gallery", // Floating framed product gallery
+        items: [
+          { title: "💍 SOLITAIRE", sub: "22K Gold Ring", price: "₹48,500", bg: "#181512", fg: "#f3d479" },
+          { title: "📿 CHOKER", sub: "Bridal Temple", price: "₹1,24,000", bg: "#1e1212", fg: "#e86c45" },
+          { title: "🍫 TRUFFLES", sub: "Ooty Artisan", price: "₹850", bg: "#1d1410", fg: "#ffb347" },
+          { title: "🎂 3D CAKE", sub: "Custom Bakery", price: "₹1,450", bg: "#1e1420", fg: "#ff75c3" },
+          { title: "🎁 AR MAGNET", sub: "Video Memory", price: "₹499", bg: "#101c24", fg: "#4ecdc4" }
+        ]
+      }
+    ]
+  };
+
+  /* ================= CANVAS TEXTURE HELPERS ================= */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function makeTextTex(text, w, h, fontSize, color = "#ffffff", bg = null, border = null) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    if (bg) {
+      rr(x, 0, 0, w, h, 20); x.clip();
+      x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    }
+    if (border) {
+      x.strokeStyle = border; x.lineWidth = 4; rr(x, 3, 3, w - 6, h - 6, 17); x.stroke();
+    }
+    x.fillStyle = color;
+    x.font = `800 ${fontSize}px Inter, sans-serif`;
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(text, w / 2, h / 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeContactPillTex(icon, label, value) {
+    const c = document.createElement("canvas"); c.width = 440; c.height = 110;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, 440, 110, 22); x.clip();
+    x.fillStyle = "rgba(18, 20, 26, 0.84)"; x.fillRect(0, 0, 440, 110);
+    x.strokeStyle = "rgba(255, 255, 255, 0.35)"; x.lineWidth = 4;
+    rr(x, 2, 2, 436, 106, 20); x.stroke();
+    x.fillStyle = "#f3d479"; x.font = "40px sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillText(icon, 24, 56);
+    x.fillStyle = "rgba(255,255,255,0.65)"; x.font = "700 18px Inter, sans-serif";
+    x.fillText(label, 88, 36);
+    x.fillStyle = "#ffffff"; x.font = "800 24px JetBrains Mono, monospace";
+    x.fillText(value, 88, 74);
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeSlideTex(item, isPhone = false) {
+    const w = isPhone ? 240 : 380, h = isPhone ? 440 : 260;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, w, h, isPhone ? 28 : 18); x.clip();
+    x.fillStyle = item.bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = item.fg; x.lineWidth = isPhone ? 8 : 5;
+    rr(x, 4, 4, w - 8, h - 8, isPhone ? 24 : 14); x.stroke();
+
+    if (isPhone) {
+      x.fillStyle = "#000"; rr(x, w/2 - 36, 14, 72, 14, 7); x.fill(); // phone notch
+    }
+
+    x.fillStyle = item.fg; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = `900 ${isPhone ? 28 : 34}px Inter, sans-serif`;
+    x.fillText(item.title, w / 2, h * 0.38);
+
+    x.fillStyle = "#ffffff";
+    x.font = `700 ${isPhone ? 20 : 22}px Inter, sans-serif`;
+    x.fillText(item.sub, w / 2, h * 0.56);
+
+    x.fillStyle = item.fg;
+    rr(x, w * 0.2, h * 0.72, w * 0.6, 40, 20); x.fill();
+    x.fillStyle = "#0f1014"; x.font = "900 18px JetBrains Mono, monospace";
+    x.fillText(item.price, w / 2, h * 0.72 + 20);
+
+    const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function disposeGroup(group) {
+    while (group.children.length) {
+      const obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material) {
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+  }
+
+  /* =====================================================================
+     A-FRAME SPATIAL GAZE AR CARD COMPONENT
+     ===================================================================== */
+  window.SPATIAL_AR = { visible: false, activeCat: -1, instance: null };
+
+  AFRAME.registerComponent("spatial-gaze-card", {
+    init() {
+      const P = window.DEMO_PROFILE;
+      this.root = new THREE.Group();
+      this.el.object3D.add(this.root);
+
+      this.raycaster = new THREE.Raycaster();
+      this.centerVec = new THREE.Vector2(0, 0);
+      this.gazeTarget = -1;
+      this.gazeTimer = 0;
+      this.t = 0;
+
+      /* 1. TOP ZONE: Floating 3D White Brand Emblem (hovering above top edge) */
+      this.emblem = new THREE.Group();
+      this.emblem.position.set(0, 0.38, 0.14);
+      const ringL = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 12, 32), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.2 }));
+      ringL.position.x = -0.1;
+      const ringR = ringL.clone(); ringR.position.x = 0.1;
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.02), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      this.emblem.add(ringL, ringR, bridge);
+      this.root.add(this.emblem);
+
+      /* 2. CENTER ZONE: Floating Domain Text (transparent, physical card shows behind) */
+      const domainMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 0.18),
+        new THREE.MeshBasicMaterial({ map: makeTextTex(P.domain, 512, 96, 52, "#ffffff"), transparent: true })
+      );
+      domainMesh.position.set(0, 0.02, 0.1);
+      this.root.add(domainMesh);
+
+      /* 3. BOTTOM-LEFT ZONE: Translucent Glass Contact Pills */
+      const emailPill = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.14),
+        new THREE.MeshBasicMaterial({ map: makeContactPillTex("✉️", "EMAIL", P.email), transparent: true })
+      );
+      emailPill.position.set(-0.36, -0.22, 0.12);
+      const phonePill = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.14),
+        new THREE.MeshBasicMaterial({ map: makeContactPillTex("📞", "PHONE / WA", P.phone), transparent: true })
+      );
+      phonePill.position.set(-0.36, -0.39, 0.12);
+      this.root.add(emailPill, phonePill);
+
+      /* 4. BOTTOM-RIGHT ZONE: 3 Glossy Interactive 3D Spheres */
+      this.spheres = [];
+      P.categories.forEach((cat, i) => {
+        const col = new THREE.Color(cat.color);
+        const sp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.072, 24, 24),
+          new THREE.MeshStandardMaterial({ color: col, metalness: 0.35, roughness: 0.2, emissive: col, emissiveIntensity: 0.22 })
+        );
+        const sx = 0.12 + i * 0.2;
+        sp.position.set(sx, -0.26, 0.14);
+        sp.userData.catIndex = i;
+
+        const lbl = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.22, 0.065),
+          new THREE.MeshBasicMaterial({ map: makeTextTex(cat.label, 220, 64, 30, "#ffffff", "rgba(0,0,0,0.55)"), transparent: true })
+        );
+        lbl.position.set(sx, -0.39, 0.12);
+        this.root.add(sp, lbl);
+        this.spheres.push(sp);
+      });
+
+      /* 5. ELEVATED CAROUSEL CONTAINER (Hovers above the card & emblem) */
+      this.carouselPivot = new THREE.Group();
+      this.carouselPivot.position.set(0, 0.56, 0.26);
+      this.root.add(this.carouselPivot);
+
+      window.SPATIAL_AR.instance = this;
+    },
+
+    activateCategory(idx) {
+      if (window.SPATIAL_AR.activeCat === idx) return;
+      window.SPATIAL_AR.activeCat = idx;
+      disposeGroup(this.carouselPivot);
+
+      const cat = window.DEMO_PROFILE.categories[idx];
+      const count = cat.items.length;
+
+      cat.items.forEach((item, i) => {
+        const angle = (i / count) * Math.PI * 2;
+        let mesh;
+        if (cat.style === "phones") {
+          // 3D Smartphone Mockup
+          const phone = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.4, 0.026), new THREE.MeshStandardMaterial({ color: 0x16181f, metalness: 0.8, roughness: 0.2 }));
+          const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.37), new THREE.MeshBasicMaterial({ map: makeSlideTex(item, true) }));
+          screen.position.z = 0.015;
+          phone.add(body, screen);
+          mesh = phone;
+        } else if (cat.style === "curved") {
+          // Wide Panoramic Portfolio/Catalog Screen
+          mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.31), new THREE.MeshBasicMaterial({ map: makeSlideTex(item, false), side: THREE.DoubleSide }));
+        } else {
+          // Framed Product Gallery Card
+          const frame = new THREE.Group();
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.29, 0.018), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.25 }));
+          const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.26), new THREE.MeshBasicMaterial({ map: makeSlideTex(item, false) }));
+          pic.position.z = 0.011;
+          frame.add(back, pic);
+          mesh = frame;
+        }
+
+        const radius = cat.style === "phones" ? 0.42 : 0.52;
+        mesh.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        mesh.rotation.y = -angle + Math.PI / 2;
+        this.carouselPivot.add(mesh);
+      });
+
+      // Update bottom quick-tap buttons
+      document.querySelectorAll(".orb-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+      document.getElementById("statusText").textContent = "Showing: " + cat.label;
+    },
+
+    tick(time, delta) {
+      if (!window.SPATIAL_AR.visible) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      this.t += dt;
+
+      // Gentle float for top emblem & spin for active 3D carousel
+      this.emblem.position.z = 0.14 + Math.sin(this.t * 2.2) * 0.02;
+      this.emblem.rotation.y = Math.sin(this.t * 1.1) * 0.2;
+      this.carouselPivot.rotation.y += dt * 0.65;
+
+      // Pulse active sphere
+      this.spheres.forEach((sp, i) => {
+        const isOn = i === window.SPATIAL_AR.activeCat;
+        const targetScale = isOn ? 1.28 : 1.0;
+        sp.scale.setScalar(sp.scale.x + (targetScale - sp.scale.x) * 0.14);
+      });
+
+      // Center Gaze Reticle Raycasting against the 3 spheres
+      const cam = this.el.sceneEl.camera;
+      if (cam) {
+        this.raycaster.setFromCamera(this.centerVec, cam);
+        const hits = this.raycaster.intersectObjects(this.spheres, false);
+        const reticle = document.getElementById("gazeReticle");
+
+        if (hits.length > 0) {
+          const hitIdx = hits[0].object.userData.catIndex;
+          reticle.classList.add("aiming");
+          if (this.gazeTarget === hitIdx) {
+            this.gazeTimer += dt;
+            if (this.gazeTimer >= 0.45) {
+              this.activateCategory(hitIdx);
+              this.gazeTimer = 0;
+            }
+          } else {
+            this.gazeTarget = hitIdx;
+            this.gazeTimer = 0;
+          }
+        } else {
+          reticle.classList.remove("aiming");
+          this.gazeTarget = -1;
+          this.gazeTimer = 0;
+        }
+      }
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>Spatial Gaze AR Card</h2>
+    <p>Scan your <code>targets.mind</code> business card, then aim the red center ring at any of the 3 colored spheres to launch its 3D carousel.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Center Gaze Reticle -->
+  <div class="gaze-reticle" id="gazeReticle"></div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Bottom Quick-Tap Buttons (mirrors the 3 AR spheres) -->
+  <div class="hud-bottom" id="hudBottom">
+    <button class="orb-btn" data-idx="0"><span class="dot" style="background:#ff3b30"></span>Catalog</button>
+    <button class="orb-btn" data-idx="1"><span class="dot" style="background:#34c759"></span>Mobile Apps</button>
+    <button class="orb-btn" data-idx="2"><span class="dot" style="background:#007aff"></span>Products</button>
+  </div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="0.9"></a-light>
+    <a-light type="directional" position="1 2 3" intensity="1.2"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity spatial-gaze-card></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const gazeReticle = document.getElementById("gazeReticle");
+  const hudBottom = document.getElementById("hudBottom");
+
+  document.querySelectorAll(".orb-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (window.SPATIAL_AR.instance) {
+        window.SPATIAL_AR.instance.activateCategory(Number(btn.dataset.idx));
+      }
+    });
+  });
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera error: " + (e.message || "Check HTTPS & camera permissions.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    gazeReticle.classList.add("visible");
+    statusText.textContent = "Point camera at business card";
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome/Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.SPATIAL_AR.visible = true;
+    statusDot.classList.add("locked");
+    statusText.textContent = "Aim red ring at any colored sphere";
+    hudBottom.classList.add("show");
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.SPATIAL_AR.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at business card";
+    gazeReticle.classList.remove("aiming");
+  });
+</script>
+</body>
+</html>
