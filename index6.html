@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AR Business Card & Product Showcase</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 30%, #1c1814, #09090b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-family: "Playfair Display", Georgia, serif; font-size: 1.7rem; color: #f3d479; }
+  .start-overlay p { font-size: 0.88rem; color: #cfc6be; max-width: 320px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 30px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #d4af37, #f3d479);
+    color: #0f1014; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(212, 175, 55, 0.35);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Top Status Bar */
+  .hud-top {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(15, 16, 20, 0.82);
+    border: 1px solid rgba(212, 175, 55, 0.38);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #e86c45; }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 10px #39ff14; }
+
+  /* Scanning Reticle */
+  .scan-guide {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .scan-guide.hidden { opacity: 0; }
+  .scan-box {
+    width: min(74vw, 300px); aspect-ratio: 1.6 / 1;
+    border: 2px dashed rgba(243, 212, 121, 0.8);
+    border-radius: 18px; display: grid; place-items: center;
+    font-size: 0.8rem; font-weight: 700; color: #f3d479;
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  /* Bottom Controls: Animation Switcher + Real Business Actions */
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: calc(100vw - 20px); max-width: 440px;
+    opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+  }
+  .hud-bottom.show { opacity: 1; pointer-events: auto; }
+
+  .anim-pills {
+    display: flex; gap: 6px; overflow-x: auto; max-width: 100%;
+    padding: 4px; border-radius: 99px;
+    background: rgba(15, 16, 20, 0.82); border: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(12px); scrollbar-width: none;
+  }
+  .anim-pills::-webkit-scrollbar { display: none; }
+  .anim-pill {
+    border: 0; background: transparent; color: rgba(255,255,255,0.75);
+    font: inherit; font-size: 0.72rem; font-weight: 700;
+    padding: 7px 12px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+  }
+  .anim-pill.active { background: linear-gradient(135deg, #d4af37, #f3d479); color: #0f1014; }
+
+  .cta-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%;
+  }
+  .cta-link {
+    text-decoration: none; text-align: center;
+    padding: 11px 10px; border-radius: 14px;
+    font-size: 0.76rem; font-weight: 800; letter-spacing: 0.02em;
+    color: #fff; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(15, 16, 20, 0.88); backdrop-filter: blur(12px);
+  }
+  .cta-link.wa { background: #1ea851; border-color: #25d366; color: #fff; }
+  .cta-link.call { background: linear-gradient(135deg, #d4af37, #b8902a); border-color: transparent; color: #0f1014; }
+</style>
+
+<script>
+  /* =====================================================================
+     EDIT BUSINESS INFO & PRODUCTS HERE
+     ===================================================================== */
+  window.BUSINESS_DATA = {
+    brand: "AURA LUXE JEWELS",
+    owner: "NISHANTH M",
+    role: "FOUNDER & CREATIVE DIRECTOR",
+    tagline: "HANDCRAFTED GOLD & DIAMOND COLLECTIONS",
+    phone: "+919876543210",
+    whatsapp: "919876543210",
+    website: "https://jewels-ai.online",
+    city: "BENGALURU · COONOOR",
+    products: [
+      { icon: "💍", name: "Royal Solitaire", price: "₹48,500", tag: "BESTSELLER", accent: "#f3d479" },
+      { icon: "📿", name: "Temple Choker", price: "₹1,24,000", tag: "BRIDAL", accent: "#e86c45" },
+      { icon: "✨", name: "Diamond Drops", price: "₹36,900", tag: "NEW ARRIVAL", accent: "#4ecdc4" },
+      { icon: "👑", name: "Heritage Bangle", price: "₹72,000", tag: "22K GOLD", accent: "#ff75c3" }
+    ]
+  };
+
+  /* ================= CANVAS TEXTURE HELPERS ================= */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function makeBusinessCardTex() {
+    const B = window.BUSINESS_DATA;
+    const c = document.createElement("canvas"); c.width = 768; c.height = 460;
+    const x = c.getContext("2d");
+
+    roundRect(x, 0, 768, 460, 32); x.clip();
+    const g = x.createLinearGradient(0, 0, 768, 460);
+    g.addColorStop(0, "#191a20"); g.addColorStop(1, "#0b0c0f");
+    x.fillStyle = g; x.fillRect(0, 0, 768, 460);
+
+    // Gold frame
+    x.strokeStyle = "#d4af37"; x.lineWidth = 7;
+    roundRect(x, 8, 752, 444, 26); x.stroke();
+
+    // Brand
+    x.fillStyle = "#f3d479"; x.font = "800 44px Playfair Display, Georgia, serif";
+    x.textAlign = "left"; x.textBaseline = "top";
+    x.fillText(B.brand, 42, 40);
+
+    x.fillStyle = "rgba(255,255,255,0.72)"; x.font = "700 18px Inter, sans-serif";
+    x.fillText(B.tagline, 42, 102);
+
+    // Divider
+    x.fillStyle = "rgba(212,175,55,0.45)"; x.fillRect(42, 152, 684, 2);
+
+    // Owner Info
+    x.fillStyle = "#ffffff"; x.font = "900 34px Inter, sans-serif";
+    x.fillText(B.owner, 42, 184);
+
+    x.fillStyle = "#d4af37"; x.font = "700 20px Inter, sans-serif";
+    x.fillText(B.role, 42, 232);
+
+    // Contact Footer
+    x.fillStyle = "rgba(255,255,255,0.85)"; x.font = "700 22px Inter, sans-serif";
+    x.fillText("📞  " + B.phone + "     📍  " + B.city, 42, 324);
+    x.fillStyle = "#f3d479";
+    x.fillText("🌐  " + B.website.replace("https://", ""), 42, 372);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  function makeProductCardTex(prod) {
+    const c = document.createElement("canvas"); c.width = 400; c.height = 480;
+    const x = c.getContext("2d");
+
+    roundRect(x, 0, 400, 480, 28); x.clip();
+    const g = x.createLinearGradient(0, 0, 0, 480);
+    g.addColorStop(0, "#1d1e26"); g.addColorStop(1, "#0d0e12");
+    x.fillStyle = g; x.fillRect(0, 0, 400, 480);
+
+    x.strokeStyle = prod.accent; x.lineWidth = 6;
+    roundRect(x, 6, 388, 468, 24); x.stroke();
+
+    // Tag pill
+    x.fillStyle = prod.accent;
+    roundRect(x, 110, 26, 180, 38, 19); x.fill();
+    x.fillStyle = "#0f1014"; x.font = "900 18px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(prod.tag, 200, 45);
+
+    // Product visual circle
+    x.fillStyle = "rgba(255,255,255,0.06)";
+    x.beginPath(); x.arc(200, 185, 86, 0, Math.PI * 2); x.fill();
+    x.font = "96px sans-serif";
+    x.fillText(prod.icon, 200, 194);
+
+    // Product name & price
+    x.fillStyle = "#ffffff"; x.font = "800 32px Inter, sans-serif";
+    x.fillText(prod.name, 200, 336);
+
+    x.fillStyle = prod.accent; x.font = "900 38px Inter, sans-serif";
+    x.fillText(prod.price, 200, 402);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  /* ================= A-FRAME AR BUSINESS CARD COMPONENT ================= */
+  window.AR_CARD = { visible: false, mode: 0, t: 0 };
+
+  AFRAME.registerComponent("ar-business-card", {
+    init() {
+      this.group = new THREE.Group();
+      this.el.object3D.add(this.group);
+
+      // Main Business Info Card
+      this.bizCard = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.04, 0.62),
+        new THREE.MeshBasicMaterial({ map: makeBusinessCardTex(), transparent: true, side: THREE.DoubleSide })
+      );
+      this.group.add(this.bizCard);
+
+      // 4 Product Cards
+      this.prodCards = window.BUSINESS_DATA.products.map(prod => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.42, 0.5),
+          new THREE.MeshBasicMaterial({ map: makeProductCardTex(prod), transparent: true, side: THREE.DoubleSide })
+        );
+        this.group.add(m);
+        return m;
+      });
+    },
+
+    tick(time, delta) {
+      if (!window.AR_CARD.visible) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      window.AR_CARD.t += dt;
+      const t = window.AR_CARD.t;
+      const mode = window.AR_CARD.mode;
+
+      // Smooth lerp helper
+      const lerp = (cur, tgt) => cur + (tgt - cur) * Math.min(1, dt * 6);
+
+      if (mode === 0) {
+        // MODE 0: PRODUCT FAN-OUT (Business Card center, 4 products fanned around)
+        this.bizCard.position.set(lerp(this.bizCard.position.x, 0), lerp(this.bizCard.position.y, 0.02 + Math.sin(t * 2) * 0.015), lerp(this.bizCard.position.z, 0.14));
+        this.bizCard.rotation.set(0, lerp(this.bizCard.rotation.y, 0), 0);
+
+        const spots = [[-0.82, 0.24], [0.82, 0.24], [-0.82, -0.28], [0.82, -0.28]];
+        this.prodCards.forEach((p, i) => {
+          const [tx, ty] = spots[i];
+          p.position.x = lerp(p.position.x, tx);
+          p.position.y = lerp(p.position.y, ty + Math.sin(t * 2.4 + i) * 0.025);
+          p.position.z = lerp(p.position.z, 0.12);
+          p.rotation.y = lerp(p.rotation.y, tx < 0 ? 0.22 : -0.22);
+        });
+      } else if (mode === 1) {
+        // MODE 1: 3D ORBITING PRODUCT CAROUSEL
+        this.bizCard.position.set(lerp(this.bizCard.position.x, 0), lerp(this.bizCard.position.y, 0), lerp(this.bizCard.position.z, 0.1));
+        this.bizCard.rotation.y = lerp(this.bizCard.rotation.y, 0);
+
+        this.prodCards.forEach((p, i) => {
+          const a = t * 0.9 + (i / this.prodCards.length) * Math.PI * 2;
+          p.position.x = lerp(p.position.x, Math.cos(a) * 0.85);
+          p.position.y = lerp(p.position.y, Math.sin(a * 2) * 0.06);
+          p.position.z = lerp(p.position.z, 0.28 + Math.sin(a) * 0.28);
+          p.rotation.y = lerp(p.rotation.y, -Math.cos(a) * 0.35);
+        });
+      } else if (mode === 2) {
+        // MODE 2: HOLOGRAPHIC VERTICAL CASCADE
+        this.bizCard.position.set(lerp(this.bizCard.position.x, 0), lerp(this.bizCard.position.y, -0.18), lerp(this.bizCard.position.z, 0.16));
+        this.bizCard.rotation.y = lerp(this.bizCard.rotation.y, 0);
+
+        this.prodCards.forEach((p, i) => {
+          const tx = -0.66 + i * 0.44;
+          p.position.x = lerp(p.position.x, tx);
+          p.position.y = lerp(p.position.y, 0.46 + Math.sin(t * 2.8 + i * 0.8) * 0.03);
+          p.position.z = lerp(p.position.z, 0.12 + (i % 2) * 0.05);
+          p.rotation.y = lerp(p.rotation.y, 0);
+        });
+      } else {
+        // MODE 3: 3D FLIP (Alternates Business Info & 2x2 Product Grid)
+        const showProducts = Math.floor(t / 3.5) % 2 === 1;
+        this.bizCard.position.set(lerp(this.bizCard.position.x, 0), lerp(this.bizCard.position.y, 0), lerp(this.bizCard.position.z, showProducts ? 0.04 : 0.22));
+        this.bizCard.rotation.y = lerp(this.bizCard.rotation.y, showProducts ? Math.PI : 0);
+
+        const grid = [[-0.25, 0.28], [0.25, 0.28], [-0.25, -0.26], [0.25, -0.26]];
+        this.prodCards.forEach((p, i) => {
+          const [gx, gy] = grid[i];
+          p.position.x = lerp(p.position.x, showProducts ? gx : 0);
+          p.position.y = lerp(p.position.y, showProducts ? gy : 0);
+          p.position.z = lerp(p.position.z, showProducts ? 0.24 : 0.02);
+          p.rotation.y = lerp(p.rotation.y, showProducts ? 0 : Math.PI);
+        });
+      }
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>AR Business Card</h2>
+    <p>Scan your business card to view live business info, animated products, and instant contact actions.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Scanning Reticle -->
+  <div class="scan-guide hidden" id="scanGuide">
+    <div class="scan-box">Align business card inside frame</div>
+  </div>
+
+  <!-- Bottom HUD: Animation Switcher + Real Business Links -->
+  <div class="hud-bottom" id="hudBottom">
+    <div class="anim-pills" id="animPills">
+      <button class="anim-pill active" data-mode="0">1. Fan-Out</button>
+      <button class="anim-pill" data-mode="1">2. Carousel</button>
+      <button class="anim-pill" data-mode="2">3. Top Deck</button>
+      <button class="anim-pill" data-mode="3">4. Flip View</button>
+    </div>
+    <div class="cta-row">
+      <a class="cta-link wa" id="linkWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="cta-link call" id="linkCall" href="#">Call Now</a>
+      <a class="cta-link" id="linkWeb" href="#" target="_blank" rel="noopener">Website</a>
+    </div>
+  </div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity ar-business-card></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const B = window.BUSINESS_DATA;
+  document.getElementById("linkWa").href = `https://wa.me/${B.whatsapp}?text=${encodeURIComponent("Hi! I scanned your AR Business Card.")}`;
+  document.getElementById("linkCall").href = `tel:${B.phone}`;
+  document.getElementById("linkWeb").href = B.website;
+
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const scanGuide = document.getElementById("scanGuide");
+  const hudBottom = document.getElementById("hudBottom");
+
+  document.querySelectorAll(".anim-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".anim-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      window.AR_CARD.mode = Number(btn.dataset.mode);
+    });
+  });
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera failed: " + (e.message || "Check HTTPS & camera permissions.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    scanGuide.classList.remove("hidden");
+    statusText.textContent = "Point camera at business card";
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome/Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.AR_CARD.visible = true;
+    statusDot.classList.add("locked");
+    statusText.textContent = B.brand + " · AR Active";
+    scanGuide.classList.add("hidden");
+    hudBottom.classList.add("show");
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.AR_CARD.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at business card";
+    scanGuide.classList.remove("hidden");
+  });
+</script>
+</body>
+</html>
