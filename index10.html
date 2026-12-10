@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>15 New Spatial AR Business Card Concepts</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent !important;
+    color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+
+  /* Start Overlay */
+  .start-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 35%, #1d1614, #09090b);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .start-overlay.hidden { opacity: 0; pointer-events: none; }
+  .start-overlay h2 { font-size: 1.55rem; font-weight: 900; color: #f3d479; }
+  .start-overlay p { font-size: 0.86rem; color: #cfc6be; max-width: 340px; line-height: 1.5; }
+  .start-btn {
+    padding: 14px 30px; border-radius: 99px; border: 0;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #0f1014; font: inherit; font-size: 0.9rem; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(232, 108, 69, 0.38);
+  }
+  .err-msg { font-size: 0.78rem; color: #ff7b7b; max-width: 340px; min-height: 18px; }
+
+  /* Center Gaze Reticle */
+  .gaze-reticle {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 30; width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2.5px solid #ff3b30;
+    box-shadow: 0 0 10px rgba(255, 59, 48, 0.75);
+    pointer-events: none;
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    opacity: 0;
+  }
+  .gaze-reticle.visible { opacity: 1; }
+  .gaze-reticle.aiming {
+    transform: translate(-50%, -50%) scale(1.55);
+    border-color: #39ff14;
+    background: rgba(57, 255, 20, 0.22);
+    box-shadow: 0 0 16px rgba(57, 255, 20, 0.9);
+  }
+
+  /* Top Status HUD */
+  .hud-top {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.84);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 0.73rem; font-weight: 700; white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+  .status-dot.locked { background: #39ff14; box-shadow: 0 0 10px #39ff14; }
+
+  /* Bottom 15-Concept Switcher Dock */
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 7px;
+    width: calc(100vw - 20px); max-width: 450px;
+  }
+  .hint-pill {
+    font-size: 0.7rem; font-weight: 600; color: rgba(255,255,255,0.92);
+    background: rgba(0, 0, 0, 0.6); padding: 5px 12px; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px);
+    text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dock {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+    padding: 5px; border-radius: 99px;
+    background: rgba(14, 15, 19, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  .nav-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-weight: 900;
+    cursor: pointer; flex-shrink: 0; display: grid; place-items: center;
+  }
+  .fx-select {
+    flex: 1; min-width: 0; appearance: none; -webkit-appearance: none;
+    background: linear-gradient(135deg, #e86c45, #d4af37);
+    color: #0f1014; font: inherit; font-size: 0.76rem; font-weight: 800;
+    padding: 9px 12px; border-radius: 99px; border: 0; cursor: pointer; outline: none;
+    text-overflow: ellipsis;
+  }
+  .act-btn {
+    padding: 9px 13px; border-radius: 99px; border: 1px solid rgba(243,212,121,0.45);
+    background: rgba(212, 175, 55, 0.22); color: #f3d479;
+    font: inherit; font-size: 0.71rem; font-weight: 800; text-transform: uppercase;
+    cursor: pointer; flex-shrink: 0;
+  }
+</style>
+
+<script>
+  /* =====================================================================
+     DEMO BUSINESS PROFILE (Replace with client details anytime)
+     ===================================================================== */
+  window.BIZ = {
+    brand: "ECHOCARD-AI",
+    initials: "NM",
+    owner: "NISHANTH M",
+    role: "WEBAR & 3D ARCHITECT",
+    phone: "+91 98765 43210",
+    email: "hello@echocard.ai",
+    website: "echocard.ai",
+    offer: "VIP20 · 20% OFF",
+    products: [
+      { icon: "💍", name: "Solitaire", price: "₹48,500", col: "#f3d479", bg: "#1a1612" },
+      { icon: "📿", name: "Choker", price: "₹1,24,000", col: "#e86c45", bg: "#211310" },
+      { icon: "🎂", name: "3D Cake", price: "₹1,450", col: "#ff75c3", bg: "#1f121c" },
+      { icon: "🎁", name: "AR Magnet", price: "₹499", col: "#4ecdc4", bg: "#0f1e22" },
+      { icon: "⌚", name: "Chrono", price: "₹89,000", col: "#a29bfe", bg: "#161224" }
+    ]
+  };
+
+  /* ================= CANVAS TEXTURE HELPERS ================= */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function texBanner(line1, line2, bg = "#14151a", fg = "#f3d479") {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 140;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, 512, 140, 22); x.clip();
+    x.fillStyle = bg; x.fillRect(0, 0, 512, 140);
+    x.strokeStyle = fg; x.lineWidth = 6; rr(x, 4, 4, 504, 132, 18); x.stroke();
+    x.fillStyle = fg; x.font = "900 34px Inter, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(line1, 256, 50);
+    x.fillStyle = "#ffffff"; x.font = "700 21px JetBrains Mono, monospace";
+    x.fillText(line2, 256, 98);
+    const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return t;
+  }
+
+  function texProd(p) {
+    const c = document.createElement("canvas"); c.width = 300; c.height = 360;
+    const x = c.getContext("2d");
+    rr(x, 0, 0, 300, 360, 24); x.clip();
+    x.fillStyle = p.bg; x.fillRect(0, 0, 300, 360);
+    x.strokeStyle = p.col; x.lineWidth = 6; rr(x, 5, 5, 290, 350, 20); x.stroke();
+    x.fillStyle = "rgba(255,255,255,0.07)"; x.beginPath(); x.arc(150, 128, 64, 0, Math.PI * 2); x.fill();
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = "68px sans-serif"; x.fillText(p.icon, 150, 134);
+    x.fillStyle = "#ffffff"; x.font = "800 28px Inter, sans-serif"; x.fillText(p.name, 150, 246);
+    x.fillStyle = p.col; x.font = "900 32px JetBrains Mono, monospace"; x.fillText(p.price, 150, 302);
+    const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return t;
+  }
+
+  function disposeGroup(group) {
+    while (group.children.length) {
+      const obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.material) {
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+        }
+      });
+    }
+  }
+
+  /* =====================================================================
+     15 NEW UNIQUE AR CONCEPTS WITH DISTINCT 3D ANIMATIONS
+     ===================================================================== */
+  window.NEW_15_CONCEPTS = [
+    /* 01. Origami Pop-Up Showroom */
+    {
+      name: "01. Origami Pop-Up Showroom",
+      hint: "Hinged 3D walls fold upward from the card; tap Action to fold/unfold",
+      build(g) {
+        const B = window.BIZ;
+        const leftPiv = new THREE.Group(); leftPiv.position.set(-0.48, 0, 0.02);
+        const lWall = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), new THREE.MeshBasicMaterial({ map: texProd(B.products[0]), side: THREE.DoubleSide }));
+        lWall.position.x = 0.21; leftPiv.add(lWall);
+
+        const rightPiv = new THREE.Group(); rightPiv.position.set(0.48, 0, 0.02);
+        const rWall = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), new THREE.MeshBasicMaterial({ map: texProd(B.products[1]), side: THREE.DoubleSide }));
+        rWall.position.x = -0.21; rightPiv.add(rWall);
+
+        const topPiv = new THREE.Group(); topPiv.position.set(0, 0.28, 0.02);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.24), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.owner + " · " + B.phone), side: THREE.DoubleSide }));
+        sign.position.y = 0.14; topPiv.add(sign);
+
+        g.add(leftPiv, rightPiv, topPiv);
+        return { leftPiv, rightPiv, topPiv, open: true };
+      },
+      update(t, dt, s) {
+        const k = s.open ? 1 : 0;
+        s.leftPiv.rotation.y += ((k * 1.15) - s.leftPiv.rotation.y) * 0.09;
+        s.rightPiv.rotation.y += ((-k * 1.15) - s.rightPiv.rotation.y) * 0.09;
+        s.topPiv.rotation.x += ((-k * 0.95) - s.topPiv.rotation.x) * 0.09;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 02. Double-Helix DNA Product Spiral */
+    {
+      name: "02. Helix DNA Product Spiral",
+      hint: "Twin twisting 3D spiral of products rising upward from your card",
+      build(g) {
+        const B = window.BIZ;
+        const helix = new THREE.Group();
+        const cards = B.products.map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: texProd(p), side: THREE.DoubleSide }));
+          helix.add(m); return m;
+        });
+        const hdr = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.22), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.website) }));
+        hdr.position.set(0, -0.34, 0.12);
+        g.add(helix, hdr);
+        return { helix, cards };
+      },
+      update(t, dt, s) {
+        s.cards.forEach((m, i) => {
+          const a = t * 1.4 + i * 1.25;
+          m.position.set(Math.cos(a) * 0.42, -0.1 + i * 0.14, 0.18 + Math.sin(a) * 0.24);
+          m.rotation.y = -a + Math.PI / 2;
+        });
+      }
+    },
+
+    /* 03. Holographic Portal Vault */
+    {
+      name: "03. Holographic Portal Vault",
+      hint: "Recessed 3D vault behind the card with floating products inside",
+      build(g) {
+        const B = window.BIZ;
+        const vault = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.62, 0.65), new THREE.MeshStandardMaterial({ color: 0x100d1c, side: THREE.BackSide }));
+        vault.position.z = -0.32;
+        const grid = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.6, 0.63, 6, 4, 4), new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.32 }));
+        grid.position.z = -0.32;
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36), new THREE.MeshBasicMaterial({ map: texProd(B.products[0]) }));
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36), new THREE.MeshBasicMaterial({ map: texProd(B.products[3]) }));
+        p1.position.set(-0.24, 0, -0.18); p2.position.set(0.24, 0, -0.26);
+        const rim = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.18), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.phone, "#0b0e18", "#00f0ff") }));
+        rim.position.set(0, -0.34, 0.04);
+        g.add(vault, grid, p1, p2, rim);
+        return { p1, p2 };
+      },
+      update(t, dt, s) {
+        s.p1.position.y = Math.sin(t * 2.2) * 0.05;
+        s.p2.position.y = Math.cos(t * 2.2) * 0.05;
+      }
+    },
+
+    /* 04. 3D Rotating Cube-Matrix */
+    {
+      name: "04. 3D Cube-Matrix Showcase",
+      hint: "Giant 3D cube with a product on every face — tap Action to snap next face",
+      build(g) {
+        const B = window.BIZ;
+        const mats = [
+          new THREE.MeshBasicMaterial({ map: texProd(B.products[0]) }),
+          new THREE.MeshBasicMaterial({ map: texProd(B.products[1]) }),
+          new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.owner) }),
+          new THREE.MeshBasicMaterial({ map: texBanner(B.phone, B.website) }),
+          new THREE.MeshBasicMaterial({ map: texProd(B.products[2]) }),
+          new THREE.MeshBasicMaterial({ map: texProd(B.products[3]) })
+        ];
+        const cube = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), mats);
+        cube.position.set(0, 0.08, 0.32);
+        g.add(cube);
+        return { cube, targetY: 0, auto: true };
+      },
+      update(t, dt, s) {
+        if (s.auto) { s.cube.rotation.y += dt * 0.7; s.cube.rotation.x = Math.sin(t) * 0.25; }
+        else { s.cube.rotation.y += (s.targetY - s.cube.rotation.y) * 0.1; s.cube.rotation.x *= 0.9; }
+      },
+      onTap(s) { s.auto = false; s.targetY += Math.PI / 2; }
+    },
+
+    /* 05. Orbital Planetarium */
+    {
+      name: "05. Orbital Planetarium",
+      hint: "Brand sun in center with products orbiting on tilted 3D rings",
+      build(g) {
+        const B = window.BIZ;
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 20), new THREE.MeshStandardMaterial({ color: 0xf3d479, metalness: 0.85, roughness: 0.15 }));
+        sun.position.set(0, 0.14, 0.26);
+        const orbit1 = new THREE.Group(); orbit1.position.copy(sun.position); orbit1.rotation.x = 0.45;
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.008, 8, 48), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), new THREE.MeshBasicMaterial({ map: texProd(B.products[0]), side: THREE.DoubleSide }));
+        p1.position.x = 0.44; orbit1.add(r1, p1);
+
+        const orbit2 = new THREE.Group(); orbit2.position.copy(sun.position); orbit2.rotation.x = -0.45;
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.008, 8, 48), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), new THREE.MeshBasicMaterial({ map: texProd(B.products[3]), side: THREE.DoubleSide }));
+        p2.position.x = -0.58; orbit2.add(r2, p2);
+
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.2), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.phone) }));
+        bar.position.set(0, -0.34, 0.1);
+        g.add(sun, orbit1, orbit2, bar);
+        return { orbit1, orbit2 };
+      },
+      update(t, dt, s) { s.orbit1.rotation.z = t * 1.1; s.orbit2.rotation.z = -t * 0.85; }
+    },
+
+    /* 06. Floating Glass Elevator */
+    {
+      name: "06. Floating Glass Elevator",
+      hint: "Product cards ride up a transparent 3D glass shaft & pause in view",
+      build(g) {
+        const B = window.BIZ;
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.92, 0.14), new THREE.MeshBasicMaterial({ color: 0x4ecdc4, wireframe: true, transparent: true, opacity: 0.3 }));
+        shaft.position.set(0.32, 0.08, 0.18);
+        const biz = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.22), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.owner + " · " + B.phone) }));
+        biz.position.set(-0.34, 0.06, 0.14);
+        const cars = B.products.slice(0, 4).map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.4), new THREE.MeshBasicMaterial({ map: texProd(p) }));
+          g.add(m); return { m, off: i / 4 };
+        });
+        g.add(shaft, biz);
+        return { cars };
+      },
+      update(t, dt, s) {
+        s.cars.forEach(c => {
+          const k = (t * 0.22 + c.off) % 1;
+          const y = -0.45 + k * 1.05;
+          c.m.position.set(0.32, y, 0.18);
+          c.m.scale.setScalar(Math.max(0.1, 1 - Math.abs(y - 0.08) * 1.1));
+        });
+      }
+    },
+
+    /* 07. Domino Cascade Deck */
+    {
+      name: "07. Domino Cascade Deck",
+      hint: "5 product cards ripple in a continuous 3D domino wave",
+      build(g) {
+        const B = window.BIZ;
+        const cards = B.products.map((p, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36), new THREE.MeshBasicMaterial({ map: texProd(p), side: THREE.DoubleSide }));
+          m.position.set(-0.52 + i * 0.26, 0.18, 0.14);
+          g.add(m); return m;
+        });
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.offer) }));
+        bar.position.set(0, -0.28, 0.12);
+        g.add(bar);
+        return { cards };
+      },
+      update(t, dt, s) {
+        s.cards.forEach((m, i) => {
+          const w = Math.sin(t * 3.2 - i * 0.65);
+          m.rotation.y = w * 0.45;
+          m.position.z = 0.14 + Math.max(0, w) * 0.16;
+        });
+      }
+    },
+
+    /* 08. 3D Prism Kaleidoscope Tower */
+    {
+      name: "08. 3D Prism Tower",
+      hint: "Triangular 3D rotating billboard tower with glowing edges",
+      build(g) {
+        const B = window.BIZ;
+        const tower = new THREE.Group(); tower.position.set(0, 0.14, 0.26);
+        const radius = 0.24;
+        [B.products[0], B.products[1], B.products[2]].forEach((p, i) => {
+          const a = (i / 3) * Math.PI * 2;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), new THREE.MeshBasicMaterial({ map: texProd(p), side: THREE.DoubleSide }));
+          m.position.set(Math.sin(a) * radius, 0, Math.cos(a) * radius);
+          m.rotation.y = a;
+          tower.add(m);
+        });
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.2), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.phone) }));
+        base.position.set(0, -0.32, 0.1);
+        g.add(tower, base);
+        return { tower, speed: 0.9 };
+      },
+      update(t, dt, s) { s.tower.rotation.y += dt * s.speed; s.speed += (0.9 - s.speed) * 0.04; },
+      onTap(s) { s.speed = 5.5; }
+    },
+
+    /* 09. Expanding Radar HUD */
+    {
+      name: "09. Expanding Radar HUD",
+      hint: "Sweeping neon radar lights up product blips around your card",
+      build(g) {
+        const B = window.BIZ;
+        const r1 = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.48, 48), new THREE.MeshBasicMaterial({ color: 0x39ff14, side: THREE.DoubleSide }));
+        const r2 = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.275, 48), new THREE.MeshBasicMaterial({ color: 0x39ff14, side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
+        r1.position.z = r2.position.z = 0.06;
+        const sweep = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.02), new THREE.MeshBasicMaterial({ color: 0x39ff14 }));
+        sweep.position.x = 0.24;
+        const piv = new THREE.Group(); piv.position.z = 0.08; piv.add(sweep);
+        const blips = B.products.slice(0, 3).map((p, i) => {
+          const a = (i / 3) * Math.PI * 2;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), new THREE.MeshBasicMaterial({ map: texProd(p), transparent: true }));
+          m.position.set(Math.cos(a) * 0.44, Math.sin(a) * 0.36, 0.14);
+          g.add(m); return { m, a };
+        });
+        g.add(r1, r2, piv);
+        return { piv, blips };
+      },
+      update(t, dt, s) {
+        s.piv.rotation.z = t * 2.2;
+        s.blips.forEach(b => {
+          const pulse = 0.5 + 0.5 * Math.cos(s.piv.rotation.z - b.a);
+          b.m.scale.setScalar(0.8 + pulse * 0.35);
+        });
+      }
+    },
+
+    /* 10. Magnetic Levitation Stage */
+    {
+      name: "10. Magnetic Levitation Stage",
+      hint: "Products hover & bob above glowing anti-gravity gold rings",
+      build(g) {
+        const B = window.BIZ;
+        const items = B.products.slice(0, 3).map((p, i) => {
+          const x = -0.44 + i * 0.44;
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 10, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(p.col) }));
+          ring.position.set(x, -0.16, 0.06);
+          const card = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.38), new THREE.MeshBasicMaterial({ map: texProd(p) }));
+          card.position.set(x, 0.16, 0.22);
+          g.add(ring, card); return { card, ring, i };
+        });
+        const hdr = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.website) }));
+        hdr.position.set(0, -0.36, 0.1);
+        g.add(hdr);
+        return { items };
+      },
+      update(t, dt, s) {
+        s.items.forEach(it => {
+          it.card.position.z = 0.22 + Math.sin(t * 2.8 + it.i * 1.3) * 0.05;
+          it.card.rotation.y = Math.sin(t * 1.4 + it.i) * 0.22;
+          it.ring.scale.setScalar(1 + Math.sin(t * 4 + it.i) * 0.1);
+        });
+      }
+    },
+
+    /* 11. Split-Door Sci-Fi Airlock */
+    {
+      name: "11. Sci-Fi Airlock Doors",
+      hint: "Tap Action to slide metallic doors apart & reveal featured product",
+      build(g) {
+        const B = window.BIZ;
+        const inside = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), new THREE.MeshBasicMaterial({ map: texProd(B.products[4]) }));
+        inside.position.z = 0.08;
+        const lDoor = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.62), new THREE.MeshStandardMaterial({ color: 0x1b202b, metalness: 0.8, roughness: 0.3 }));
+        const rDoor = lDoor.clone();
+        lDoor.position.set(-0.26, 0, 0.14); rDoor.position.set(0.26, 0, 0.14);
+        const top = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.18), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, "AIRLOCK ACCESS", "#10141d", "#00f0ff") }));
+        top.position.set(0, 0.38, 0.16);
+        g.add(inside, lDoor, rDoor, top);
+        return { lDoor, rDoor, inside, open: true };
+      },
+      update(t, dt, s) {
+        const o = s.open ? 1 : 0;
+        s.lDoor.position.x += ((-0.26 - o * 0.36) - s.lDoor.position.x) * 0.1;
+        s.rDoor.position.x += ((0.26 + o * 0.36) - s.rDoor.position.x) * 0.1;
+        s.inside.position.z += ((0.08 + o * 0.18) - s.inside.position.z) * 0.1;
+      },
+      onTap(s) { s.open = !s.open; }
+    },
+
+    /* 12. Pendulum Wipe Card */
+    {
+      name: "12. Pendulum Wipe Card",
+      hint: "Swinging brand badge wipes live between Business Info & Offer",
+      build(g) {
+        const cv = document.createElement("canvas"); cv.width = 720; cv.height = 440;
+        const ctx = cv.getContext("2d");
+        const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.635), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+        mesh.position.z = 0.08; g.add(mesh);
+        return { ctx, tex, active: true };
+      },
+      update(t, dt, s) {
+        const B = window.BIZ, P = B.products[0], x = s.ctx, W = 720, H = 440;
+        const ang = s.active ? Math.sin(t * 1.5) * 0.36 : 0;
+        const px = W/2, py = -H*0.8, len = -py + H*0.74;
+        const xT = px - py*Math.tan(ang), xB = px + (H-py)*Math.tan(ang);
+        x.clearRect(0, 0, W, H); x.save(); rr(x, 0, 0, W, H, 28); x.clip();
+
+        x.save(); x.beginPath(); x.moveTo(xT, 0); x.lineTo(W+150, 0); x.lineTo(W+150, H); x.lineTo(xB, H); x.closePath(); x.clip();
+        x.fillStyle = "#14151a"; x.fillRect(0, 0, W, H);
+        x.fillStyle = "#f3d479"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = "900 46px Inter,sans-serif"; x.fillText(B.brand, W/2, 130);
+        x.fillStyle = "#fff"; x.font = "800 30px Inter,sans-serif"; x.fillText(B.owner + " · " + B.phone, W/2, 225);
+        x.restore();
+
+        x.save(); x.beginPath(); x.moveTo(-150, 0); x.lineTo(xT, 0); x.lineTo(xB, H); x.lineTo(-150, H); x.closePath(); x.clip();
+        x.fillStyle = "#e86c45"; x.fillRect(0, 0, W, H);
+        x.fillStyle = "#171211"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = "900 48px Inter,sans-serif"; x.fillText(P.icon + " " + P.name, W/2, 150);
+        x.fillStyle = "#fff"; x.font = "900 38px JetBrains Mono,monospace"; x.fillText(P.price + " · " + B.offer, W/2, 240);
+        x.restore();
+
+        const bx = px + len*Math.sin(ang), by = py + len*Math.cos(ang);
+        x.beginPath(); x.moveTo(xT, 0); x.lineTo(bx, by); x.strokeStyle = "#f3d479"; x.lineWidth = 4; x.stroke();
+        x.save(); x.translate(bx, by); x.rotate(-ang);
+        x.fillStyle = "#0f1014"; rr(x, -36, -36, 72, 72, 18); x.fill();
+        x.fillStyle = "#f3d479"; x.font = "900 26px Inter,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillText(B.initials, 0, 2); x.restore();
+        x.restore(); s.tex.needsUpdate = true;
+      },
+      onTap(s) { s.active = !s.active; }
+    },
+
+    /* 13. 3D Accordion Billboard */
+    {
+      name: "13. 3D Accordion Billboard",
+      hint: "4 zig-zagging 3D panels compress & expand smoothly",
+      build(g) {
+        const B = window.BIZ;
+        const panels = B.products.slice(0, 4).map(p => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.44), new THREE.MeshBasicMaterial({ map: texProd(p), side: THREE.DoubleSide }));
+          g.add(m); return m;
+        });
+        return { panels, expanded: true };
+      },
+      update(t, dt, s) {
+        const sp = s.expanded ? 0.3 : 0.14;
+        const ang = s.expanded ? 0.32 : 1.05;
+        s.panels.forEach((m, i) => {
+          const tx = (i - 1.5) * sp;
+          m.position.x += (tx - m.position.x) * 0.1;
+          m.position.z = 0.16 + (i % 2 ? 0.06 : 0);
+          const ta = i % 2 ? -ang : ang;
+          m.rotation.y += (ta - m.rotation.y) * 0.1;
+        });
+      },
+      onTap(s) { s.expanded = !s.expanded; }
+    },
+
+    /* 14. Floating Holographic Pyramid */
+    {
+      name: "14. Holographic Pyramid",
+      hint: "Glowing 4-sided 3D pyramid hovering above your business banner",
+      build(g) {
+        const B = window.BIZ;
+        const pyr = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.46, 4), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2, transparent: true, opacity: 0.78 }));
+        const wire = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.47, 4), new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true }));
+        const group = new THREE.Group(); group.position.set(0, 0.16, 0.26); group.add(pyr, wire);
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.22), new THREE.MeshBasicMaterial({ map: texBanner(B.brand, B.owner + " · " + B.phone) }));
+        bar.position.set(0, -0.3, 0.12);
+        g.add(group, bar);
+        return { group };
+      },
+      update(t, dt, s) { s.group.rotation.y = t * 1.1; s.group.position.z = 0.26 + Math.sin(t * 2.5) * 0.03; }
+    },
+
+    /* 15. VIP Confetti Fountain Card */
+    {
+      name: "15. VIP Confetti Fountain",
+      hint: "Floating VIP offer card with continuous 3D gold confetti fountain",
+      build(g) {
+        const B = window.BIZ;
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.34), new THREE.MeshBasicMaterial({ map: texBanner(B.brand + " · " + B.offer, B.phone + " · " + B.website, "#21140d", "#f3d479") }));
+        card.position.z = 0.14;
+        const cols = [0xf3d479, 0xe86c45, 0xff75c3, 0x4ecdc4, 0xffffff];
+        const bits = Array.from({ length: 44 }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.024), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide }));
+          g.add(m); return { m, vx: 0, vy: 0, vz: 0 };
+        });
+        const fire = () => bits.forEach(b => {
+          b.m.position.set(0, 0, 0.14);
+          b.vx = (Math.random() - 0.5) * 1.0; b.vy = (Math.random() - 0.5) * 0.7; b.vz = 0.5 + Math.random() * 1.0;
+        });
+        fire(); g.add(card);
+        return { bits, fire };
+      },
+      update(t, dt, s) {
+        s.bits.forEach(b => {
+          b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
+          b.vz -= 0.85 * dt; b.m.rotation.x += 5 * dt; b.m.rotation.y += 4 * dt;
+          if (b.m.position.z < -0.15) { b.m.position.set(0, 0, 0.14); b.vz = 0.6 + Math.random() * 0.8; }
+        });
+      },
+      onTap(s) { s.fire(); }
+    }
+  ];
+
+  /* ================= A-FRAME ENGINE ================= */
+  window.AR_15 = { visible: false, idx: 0, instance: null };
+
+  AFRAME.registerComponent("ar-15-engine", {
+    init() {
+      this.group = new THREE.Group();
+      this.el.object3D.add(this.group);
+      this.state = null;
+      this.t = 0;
+      window.AR_15.instance = this;
+      this.load(0);
+    },
+    load(idx) {
+      disposeGroup(this.group);
+      const list = window.NEW_15_CONCEPTS;
+      window.AR_15.idx = (idx + list.length) % list.length;
+      this.state = list[window.AR_15.idx].build(this.group);
+      this.t = 0;
+    },
+    action() {
+      const c = window.NEW_15_CONCEPTS[window.AR_15.idx];
+      if (c.onTap && this.state) c.onTap(this.state);
+    },
+    tick(time, delta) {
+      if (!window.AR_15.visible || !this.state) return;
+      const dt = Math.min((delta || 16) / 1000, 0.05);
+      this.t += dt;
+      const c = window.NEW_15_CONCEPTS[window.AR_15.idx];
+      if (c.update) c.update(this.t, dt, this.state);
+    }
+  });
+</script>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="start-overlay" id="startOverlay">
+    <h2>15 New AR Card Concepts</h2>
+    <p>Scan your <code>targets.mind</code> card and switch across 15 completely different 3D spatial animations.</p>
+    <button class="start-btn" id="startArBtn">Start AR Camera</button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+
+  <!-- Center Gaze Reticle -->
+  <div class="gaze-reticle" id="gazeReticle"></div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Waiting to start…</span>
+  </div>
+
+  <!-- Bottom 15-Concept Switcher -->
+  <div class="hud-bottom">
+    <div class="hint-pill" id="hintPill">01. Origami Pop-Up Showroom</div>
+    <div class="dock">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous">←</button>
+      <select class="fx-select" id="fxSelect" aria-label="Select Concept"></select>
+      <button class="act-btn" id="actBtn">Action</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next">→</button>
+    </div>
+  </div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    id="arScene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; filterMinCF: 0.0005; filterBeta: 0.01;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: false, antialias: true, alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-light type="ambient" intensity="0.95"></a-light>
+    <a-light type="directional" position="1 2 3" intensity="1.25"></a-light>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="arTarget" mindar-image-target="targetIndex: 0">
+      <a-entity ar-15-engine></a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+  const sceneEl = document.getElementById("arScene");
+  const startOverlay = document.getElementById("startOverlay");
+  const startArBtn = document.getElementById("startArBtn");
+  const errMsg = document.getElementById("errMsg");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const gazeReticle = document.getElementById("gazeReticle");
+  const fxSelect = document.getElementById("fxSelect");
+  const hintPill = document.getElementById("hintPill");
+
+  window.NEW_15_CONCEPTS.forEach((c, i) => {
+    const opt = document.createElement("option");
+    opt.value = i; opt.textContent = c.name;
+    fxSelect.appendChild(opt);
+  });
+
+  function switchConcept(idx) {
+    const total = window.NEW_15_CONCEPTS.length;
+    const next = (idx + total) % total;
+    if (window.AR_15.instance) window.AR_15.instance.load(next);
+    fxSelect.value = next;
+    hintPill.textContent = window.NEW_15_CONCEPTS[next].hint;
+  }
+
+  fxSelect.addEventListener("change", e => switchConcept(Number(e.target.value)));
+  document.getElementById("prevBtn").addEventListener("click", () => switchConcept(window.AR_15.idx - 1));
+  document.getElementById("nextBtn").addEventListener("click", () => switchConcept(window.AR_15.idx + 1));
+  document.getElementById("actBtn").addEventListener("click", () => {
+    if (window.AR_15.instance) window.AR_15.instance.action();
+  });
+
+  startArBtn.addEventListener("click", async () => {
+    errMsg.textContent = "";
+    startArBtn.textContent = "Starting Camera…";
+    startArBtn.disabled = true;
+
+    try {
+      const res = await fetch("./targets.mind", { method: "HEAD" });
+      if (!res.ok) throw new Error("targets.mind not found");
+    } catch (e) {
+      errMsg.textContent = "Error: ./targets.mind not found in this folder.";
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+      return;
+    }
+
+    try {
+      await sceneEl.systems["mindar-image-system"].start();
+    } catch (e) {
+      errMsg.textContent = "Camera error: " + (e.message || "Check HTTPS & camera permissions.");
+      startArBtn.textContent = "Retry AR Camera";
+      startArBtn.disabled = false;
+    }
+  });
+
+  sceneEl.addEventListener("arReady", () => {
+    startOverlay.classList.add("hidden");
+    gazeReticle.classList.add("visible");
+    statusText.textContent = "Point camera at target card";
+    hintPill.textContent = window.NEW_15_CONCEPTS[0].hint;
+  });
+
+  sceneEl.addEventListener("arError", () => {
+    errMsg.textContent = "AR failed to start. Open directly in Chrome/Safari over HTTPS.";
+    startArBtn.textContent = "Retry AR Camera";
+    startArBtn.disabled = false;
+  });
+
+  const arTarget = document.getElementById("arTarget");
+  arTarget.addEventListener("targetFound", () => {
+    window.AR_15.visible = true;
+    statusDot.classList.add("locked");
+    statusText.textContent = "AR Locked · Switch 15 concepts below";
+  });
+  arTarget.addEventListener("targetLost", () => {
+    window.AR_15.visible = false;
+    statusDot.classList.remove("locked");
+    statusText.textContent = "Point camera at target card";
+  });
+</script>
+</body>
+</html>
